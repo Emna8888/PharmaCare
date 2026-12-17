@@ -49,7 +49,15 @@ class LoginActivity : AppCompatActivity() {
         loginButton = findViewById(R.id.authLoginButton)
         progress = findViewById(R.id.authProgress)
 
-        loginButton.setOnClickListener { attemptLogin() }
+        loginButton.setOnClickListener {
+            Toast.makeText(
+                this,
+                "Bouton Login cliqué",
+                Toast.LENGTH_SHORT
+            ).show()
+
+            attemptLogin()
+        }
         findViewById<View>(R.id.authGoRegister).setOnClickListener {
             startActivity(Intent(this, RegisterActivity::class.java))
         }
@@ -77,11 +85,17 @@ class LoginActivity : AppCompatActivity() {
                         getString(R.string.auth_welcome, result.data.name),
                         Toast.LENGTH_SHORT
                     ).show()
+
                     openMainScreen()
                     finish()
                 }
+
                 is AppResult.Failure ->
-                    Toast.makeText(this@LoginActivity, result.message, Toast.LENGTH_LONG).show()
+                    Toast.makeText(
+                        this@LoginActivity,
+                        result.message,
+                        Toast.LENGTH_LONG
+                    ).show()
             }
         }
     }
