@@ -12,6 +12,19 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.PharmaCare">
         <activity
+            android:name=".pharmacy.StockActivity"
+            android:exported="false" />
+        <activity
+            android:name=".pharmacy.PharmacyProfileActivity"
+            android:exported="false" />
+        <activity
+            android:name=".requests.PatientRequestsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".requests.RequestInboxActivity"
+            android:exported="false" />
+        <activity
             android:name=".auth.LoginActivity"
             android:exported="true">
             <intent-filter>

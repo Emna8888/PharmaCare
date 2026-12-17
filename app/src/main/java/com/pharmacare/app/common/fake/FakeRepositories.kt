@@ -1,5 +1,5 @@
 package com.pharmacare.app.common.fake
-
+import com.pharmacare.app.common.model.RequestType
 import com.pharmacare.app.common.AppResult
 import com.pharmacare.app.common.Ids
 import com.pharmacare.app.common.model.DoseLog
@@ -148,75 +148,266 @@ class FakePharmacyRepository : PharmacyRepository {
     }
 }
 
+
 class FakeMedicineRepository : MedicineRepository {
     private val items = MutableStateFlow(FakeData.medicines)
 
     override fun observeByPharmacy(pharmacyId: String): Flow<List<Medicine>> =
-        items.map { list -> list.filter { it.pharmacyId == pharmacyId && !it.deleted } }
+        items.map { list ->
+            list.filter { it.pharmacyId == pharmacyId && !it.deleted }
+        }
 
     override suspend fun getById(id: String): Medicine? =
         items.value.firstOrNull { it.id == id && !it.deleted }
 
     override suspend fun save(medicine: Medicine): AppResult<Unit> {
-        items.update { list -> list.filter { it.id != medicine.id } + medicine }
+        if (medicine.id.isBlank()) {
+            return AppResult.Failure("L'identifiant du médicament est obligatoire.")
+        }
+
+        if (medicine.pharmacyId.isBlank()) {
+            return AppResult.Failure("L'identifiant de la pharmacie est obligatoire.")
+        }
+
+        if (medicine.name.isBlank()) {
+            return AppResult.Failure("Le nom du médicament est obligatoire.")
+        }
+
+        if (medicine.price < 0 || !medicine.price.isFinite()) {
+            return AppResult.Failure("Le prix doit être un nombre positif ou nul.")
+        }
+
+        if (medicine.quantity < 0) {
+            return AppResult.Failure("Le stock ne peut pas être négatif.")
+        }
+
+        if (medicine.stockCapacity < 0 ||
+            medicine.quantity > medicine.stockCapacity
+        ) {
+            return AppResult.Failure("La quantité dépasse la capacité du stock.")
+        }
+
+        if (medicine.lowStockThreshold < 0) {
+            return AppResult.Failure("Le seuil d'alerte ne peut pas être négatif.")
+        }
+
+        val existing = items.value.firstOrNull { it.id == medicine.id }
+
+        if (existing != null && existing.deleted) {
+            return AppResult.Failure("Ce médicament a été supprimé.")
+        }
+
+        val savedMedicine = medicine.copy(
+            available = medicine.quantity > 0,
+            updatedAt = System.currentTimeMillis(),
+            syncStatus = SyncStatus.PENDING
+        )
+
+        items.update { list ->
+            list.filterNot { it.id == savedMedicine.id } + savedMedicine
+        }
+
         return AppResult.Success(Unit)
     }
 
     override suspend fun delete(id: String): AppResult<Unit> {
-        items.update { list -> list.map { if (it.id == id) it.copy(deleted = true) else it } }
-        return AppResult.Success(Unit)
-    }
+        val existing = getById(id)
+            ?: return AppResult.Failure("Médicament introuvable.")
 
-    override suspend fun adjustQuantity(id: String, delta: Int): AppResult<Unit> {
         items.update { list ->
             list.map {
                 if (it.id == id) {
-                    val q = (it.quantity + delta).coerceAtLeast(0)
                     it.copy(
-                        quantity = q, available = q > 0,
-                        updatedAt = System.currentTimeMillis(), syncStatus = SyncStatus.PENDING
+                        deleted = true,
+                        updatedAt = System.currentTimeMillis(),
+                        syncStatus = SyncStatus.PENDING
                     )
-                } else it
+                } else {
+                    it
+                }
             }
         }
+
+        return AppResult.Success(Unit)
+    }
+
+    override suspend fun adjustQuantity(
+        id: String,
+        delta: Int
+    ): AppResult<Unit> {
+        val existing = getById(id)
+            ?: return AppResult.Failure("Médicament introuvable.")
+
+        val newQuantity = existing.quantity.toLong() + delta.toLong()
+
+        if (newQuantity < 0) {
+            return AppResult.Failure(
+                "Stock insuffisant : la quantité ne peut pas devenir négative."
+            )
+        }
+
+        if (newQuantity > existing.stockCapacity) {
+            return AppResult.Failure(
+                "La quantité dépasse la capacité maximale du stock."
+            )
+        }
+
+        val updatedMedicine = existing.copy(
+            quantity = newQuantity.toInt(),
+            available = newQuantity > 0,
+            updatedAt = System.currentTimeMillis(),
+            syncStatus = SyncStatus.PENDING
+        )
+
+        items.update { list ->
+            list.map {
+                if (it.id == id) updatedMedicine else it
+            }
+        }
+
         return AppResult.Success(Unit)
     }
 }
+
+
 
 class FakeRequestRepository : RequestRepository {
     private val items = MutableStateFlow(FakeData.requests)
 
     override fun observeForPatient(patientId: String): Flow<List<PharmacyRequest>> =
         items.map { list ->
-            list.filter { it.patientId == patientId && !it.deleted }.sortedByDescending { it.createdAt }
+            list.filter { it.patientId == patientId && !it.deleted }
+                .sortedByDescending { it.createdAt }
         }
 
     override fun observeForPharmacy(pharmacyId: String): Flow<List<PharmacyRequest>> =
         items.map { list ->
-            list.filter { it.pharmacyId == pharmacyId && !it.deleted }.sortedByDescending { it.createdAt }
+            list.filter { it.pharmacyId == pharmacyId && !it.deleted }
+                .sortedByDescending { it.createdAt }
         }
 
     override suspend fun getById(id: String): PharmacyRequest? =
         items.value.firstOrNull { it.id == id && !it.deleted }
 
-    override suspend fun create(request: PharmacyRequest): AppResult<PharmacyRequest> {
+    override suspend fun create(
+        request: PharmacyRequest
+    ): AppResult<PharmacyRequest> {
+        if (request.patientId.isBlank()) {
+            return AppResult.Failure("L'identifiant du patient est obligatoire.")
+        }
+
+        if (request.pharmacyId.isBlank()) {
+            return AppResult.Failure("L'identifiant de la pharmacie est obligatoire.")
+        }
+
+        if (request.patientName.isBlank()) {
+            return AppResult.Failure("Le nom du patient est obligatoire.")
+        }
+
+        if (request.pharmacyName.isBlank()) {
+            return AppResult.Failure("Le nom de la pharmacie est obligatoire.")
+        }
+
+        if (request.type == RequestType.RESERVATION && request.items.isEmpty()) {
+            return AppResult.Failure(
+                "Une réservation doit contenir au moins un médicament."
+            )
+        }
+
+        if (request.items.any {
+                it.medicineId.isBlank() ||
+                it.medicineName.isBlank() ||
+                it.quantity <= 0
+            }
+        ) {
+            return AppResult.Failure(
+                "Chaque médicament doit avoir un identifiant, un nom et une quantité positive."
+            )
+        }
+
+        if (request.type == RequestType.PRESCRIPTION &&
+            request.prescriptionPhotoUrl.isBlank()
+        ) {
+            return AppResult.Failure(
+                "Une ordonnance doit comporter une photo."
+            )
+        }
+
         val now = System.currentTimeMillis()
+        val id = request.id.ifBlank { Ids.newId() }
+
+        if (items.value.any { it.id == id }) {
+            return AppResult.Failure("Une demande avec cet identifiant existe déjà.")
+        }
+
         val created = request.copy(
-            id = request.id.ifEmpty { Ids.newId() },
-            createdAt = now, updatedAt = now, syncStatus = SyncStatus.PENDING
+            id = id,
+            createdAt = now,
+            updatedAt = now,
+            status = RequestStatus.SENT,
+            syncStatus = SyncStatus.PENDING,
+            deleted = false
         )
+
         items.update { list -> list + created }
         return AppResult.Success(created)
     }
 
-    override suspend fun updateStatus(id: String, status: RequestStatus): AppResult<Unit> {
+    override suspend fun updateStatus(
+        id: String,
+        status: RequestStatus
+    ): AppResult<Unit> {
+        val existing = getById(id)
+            ?: return AppResult.Failure("Demande introuvable.")
+
+        if (existing.status == status) {
+            return AppResult.Success(Unit)
+        }
+
+        val allowedTransitions = when (existing.status) {
+            RequestStatus.SENT -> setOf(
+                RequestStatus.PREPARING,
+                RequestStatus.CANCELLED
+            )
+
+            RequestStatus.PREPARING -> setOf(
+                RequestStatus.READY,
+                RequestStatus.CANCELLED
+            )
+
+            RequestStatus.READY -> setOf(
+                RequestStatus.PICKED_UP,
+                RequestStatus.CANCELLED,
+                RequestStatus.EXPIRED
+            )
+
+            RequestStatus.PICKED_UP,
+            RequestStatus.EXPIRED,
+            RequestStatus.CANCELLED -> emptySet()
+        }
+
+        if (status !in allowedTransitions) {
+            return AppResult.Failure(
+                "Transition de statut invalide : ${existing.status} → $status."
+            )
+        }
+
+        val now = System.currentTimeMillis()
+
         items.update { list ->
             list.map {
-                if (it.id == id) {
-                    it.copy(status = status, updatedAt = System.currentTimeMillis(), syncStatus = SyncStatus.PENDING)
-                } else it
+                if (it.id == id && !it.deleted) {
+                    it.copy(
+                        status = status,
+                        updatedAt = now,
+                        syncStatus = SyncStatus.PENDING
+                    )
+                } else {
+                    it
+                }
             }
         }
+
         return AppResult.Success(Unit)
     }
 }
