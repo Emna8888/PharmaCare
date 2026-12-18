@@ -23,7 +23,8 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-
+import android.graphics.BitmapFactory
+import android.widget.ImageView
 class RequestInboxActivity : AppCompatActivity() {
 
     private lateinit var requestContainer: LinearLayout
@@ -229,15 +230,86 @@ class RequestInboxActivity : AppCompatActivity() {
             }
         }
 
+
+
         if (request.prescriptionPhotoUrl.isNotBlank()) {
-            val prescription = TextView(this).apply {
-                text = "Une photo d'ordonnance est jointe."
-                textSize = 14f
-                setTextColor(Color.parseColor(green))
-                setPadding(0, dp(10), 0, dp(4))
+            val prescriptionButton = Button(this).apply {
+                text = "Afficher l'ordonnance"
+                setOnClickListener {
+                    try {
+                        val file = PrescriptionPhotoStorage.openStoredFile(
+                            this@RequestInboxActivity,
+                            request.prescriptionPhotoUrl
+                        )
+
+                        if (file == null) {
+                            Toast.makeText(
+                                this@RequestInboxActivity,
+                                "Photo introuvable sur cet appareil.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                            return@setOnClickListener
+                        }
+
+                        val bitmap = file.inputStream().use { input ->
+                            BitmapFactory.decodeStream(input)
+                        }
+
+                        if (bitmap == null) {
+                            Toast.makeText(
+                                this@RequestInboxActivity,
+                                "Impossible de lire cette image.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                            return@setOnClickListener
+                        }
+
+                        val imageView = ImageView(this@RequestInboxActivity).apply {
+                            setImageBitmap(bitmap)
+                            adjustViewBounds = true
+                            scaleType = ImageView.ScaleType.FIT_CENTER
+                            setPadding(
+                                dp(8), dp(8), dp(8), dp(8)
+                            )
+                        }
+
+                        val scrollView = ScrollView(this@RequestInboxActivity).apply {
+                            addView(
+                                imageView,
+                                ViewGroup.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.WRAP_CONTENT
+                                )
+                            )
+                        }
+
+                        AlertDialog.Builder(this@RequestInboxActivity)
+                            .setTitle("Photo de l'ordonnance")
+                            .setView(scrollView)
+                            .setPositiveButton("Fermer", null)
+                            .show()
+
+                    } catch (e: Exception) {
+                        Toast.makeText(
+                            this@RequestInboxActivity,
+                            "Erreur d'ouverture : ${e.message}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
             }
-            card.addView(prescription)
+
+            card.addView(
+                prescriptionButton,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = dp(8)
+                }
+            )
         }
+
 
         if (request.note.isNotBlank()) {
             val note = TextView(this).apply {

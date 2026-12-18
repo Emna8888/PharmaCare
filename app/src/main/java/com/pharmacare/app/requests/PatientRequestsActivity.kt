@@ -1,8 +1,6 @@
 
 package com.pharmacare.app.requests
 
-import android.app.Activity
-import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -20,6 +18,11 @@ import com.pharmacare.app.common.model.*
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.pharmacare.app.requests.PrescriptionPhotoStorage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import android.app.Activity
+import android.content.Intent
 
 class PatientRequestsActivity : AppCompatActivity() {
 
@@ -267,33 +270,50 @@ class PatientRequestsActivity : AppCompatActivity() {
             return
         }
 
-        val request = PharmacyRequest(
-            patientId = user.uid,
-            patientName = user.name,
-            patientPhone = user.phone,
-            pharmacyId = pharmacy.id,
-            pharmacyName = pharmacy.name,
-            type = if (isReservation) RequestType.RESERVATION
-            else RequestType.PRESCRIPTION,
-            items = if (isReservation && selectedMedicine != null) {
-                listOf(
-                    RequestItem(
-                        medicineId = selectedMedicine.id,
-                        medicineName = selectedMedicine.name,
-                        quantity = quantity!!
-                    )
-                )
-            } else {
-                emptyList()
-            },
-            prescriptionPhotoUrl = selectedPhotoUri?.toString().orEmpty(),
-            note = noteInput.text.toString().trim()
-        )
+
+        val photoUri = selectedPhotoUri
 
         sendButton.isEnabled = false
 
         lifecycleScope.launch {
             try {
+                val storedPhotoPath = if (!isReservation && photoUri != null) {
+                    withContext(Dispatchers.IO) {
+                        PrescriptionPhotoStorage.copyToAppStorage(
+                            this@PatientRequestsActivity,
+                            photoUri
+                        )
+                    }
+                } else {
+                    ""
+                }
+
+                val request = PharmacyRequest(
+                    patientId = user.uid,
+                    patientName = user.name,
+                    patientPhone = user.phone,
+                    pharmacyId = pharmacy.id,
+                    pharmacyName = pharmacy.name,
+                    type = if (isReservation) {
+                        RequestType.RESERVATION
+                    } else {
+                        RequestType.PRESCRIPTION
+                    },
+                    items = if (isReservation && selectedMedicine != null) {
+                        listOf(
+                            RequestItem(
+                                medicineId = selectedMedicine.id,
+                                medicineName = selectedMedicine.name,
+                                quantity = quantity!!
+                            )
+                        )
+                    } else {
+                        emptyList()
+                    },
+                    prescriptionPhotoUrl = storedPhotoPath,
+                    note = noteInput.text.toString().trim()
+                )
+
                 when (val result = ServiceLocator.requestRepository.create(request)) {
                     is AppResult.Success -> {
                         toast("Demande envoyée avec succès.")
@@ -308,11 +328,13 @@ class PatientRequestsActivity : AppCompatActivity() {
                     }
                 }
             } catch (e: Exception) {
-                toast("Erreur : ${e.message}")
+                toast("Erreur : ${e.message ?: "Impossible d'envoyer la demande."}")
             } finally {
                 sendButton.isEnabled = true
             }
         }
+
+
     }
 
     private fun renderRequests(requests: List<PharmacyRequest>) {

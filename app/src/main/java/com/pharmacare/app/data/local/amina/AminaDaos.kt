@@ -31,10 +31,15 @@ interface PharmacyDao {
 
     @Query("UPDATE amina_pharmacies SET deleted = 1, syncStatus = 'PENDING', updatedAt = :now WHERE id = :id")
     suspend fun softDelete(id: String, now: Long)
+
+    @Query("SELECT COUNT(*) FROM amina_pharmacies WHERE id = :id")
+    suspend fun countById(id: String): Int
 }
 
 @Dao
 interface MedicineDao {
+    @Query("SELECT COUNT(*) FROM amina_medicines WHERE id = :id")
+    suspend fun countById(id: String): Int
     @Query("SELECT * FROM amina_medicines WHERE pharmacyId = :pharmacyId AND deleted = 0 ORDER BY name COLLATE NOCASE")
     fun observeByPharmacy(pharmacyId: String): Flow<List<MedicineEntity>>
 

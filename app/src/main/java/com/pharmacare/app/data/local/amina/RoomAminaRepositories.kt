@@ -477,30 +477,55 @@ class RoomRequestRepository(
 
             // Si la réservation est annulée ou expire avant le retrait,
             // remettre les quantités réservées dans le stock.
-            if (request.type == RequestType.RESERVATION &&
-                status in setOf(RequestStatus.CANCELLED, RequestStatus.EXPIRED)
+
+
+            if (
+                request.type == RequestType.RESERVATION &&
+                status in setOf(
+                    RequestStatus.CANCELLED,
+                    RequestStatus.EXPIRED
+                )
             ) {
                 val quantities = request.items
                     .groupBy { it.medicineId }
-                    .mapValues { (_, items) -> items.sumOf { it.quantity } }
+                    .mapValues { (_, items) ->
+                        items.sumOf { it.quantity }
+                    }
+
+                // Vérifier toutes les quantités avant de modifier le stock.
+                val restorationPlan = mutableListOf<Pair<MedicineEntity, Int>>()
 
                 for ((medicineId, amount) in quantities) {
                     val medicine = medicines.getById(medicineId)
-                        ?: continue
+                        ?: return@withTransaction AppResult.Failure(
+                            "Impossible de restituer le stock : médicament introuvable."
+                        )
 
-                    val restored = medicine.quantity.toLong() + amount
+                    val restored = medicine.quantity.toLong() + amount.toLong()
+
                     if (restored > medicine.stockCapacity) {
                         return@withTransaction AppResult.Failure(
                             "Impossible de restituer le stock : capacité dépassée."
                         )
                     }
 
-                    medicines.setQuantity(
-                        id = medicineId,
-                        quantity = restored.toInt(),
+                    restorationPlan.add(medicine to restored.toInt())
+                }
+
+                // Toutes les validations sont terminées : appliquer les changements.
+                val now = System.currentTimeMillis()
+
+                for ((medicine, restored) in restorationPlan) {
+                    val changed = medicines.setQuantity(
+                        id = medicine.id,
+                        quantity = restored,
                         available = restored > 0,
-                        now = System.currentTimeMillis()
+                        now = now
                     )
+
+                    check(changed == 1) {
+                        "Impossible de restituer le stock."
+                    }
                 }
             }
 
