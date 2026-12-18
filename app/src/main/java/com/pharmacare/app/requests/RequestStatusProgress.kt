@@ -2,7 +2,7 @@ package com.pharmacare.app.requests
 
 import com.pharmacare.app.common.model.RequestStatus
 
-/** Valeur de progression utilisable par une ProgressBar Android (max = 4). */
+/** Progression d'une demande pour une ProgressBar Android dont max = 4. */
 object RequestStatusProgress {
     fun value(status: RequestStatus): Int = when (status) {
         RequestStatus.SENT -> 1
