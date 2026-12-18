@@ -8,7 +8,7 @@ package com.pharmacare.app.common
  * USE_MOCKS = false -> the real repositories are plugged in (see ServiceLocator).
  */
 object Config {
-    const val USE_MOCKS: Boolean = true
+    const val USE_MOCKS: Boolean = false
 
     /** How long a reserved order is held for the patient. */
     const val RESERVATION_HOLD_HOURS: Long = 2L

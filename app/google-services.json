@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "21253717204",
+    "project_id": "pharmacare-a8047",
+    "storage_bucket": "pharmacare-a8047.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:21253717204:android:bb941740dbd3d0fa674f41",
+        "android_client_info": {
+          "package_name": "com.pharmacare.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB4JQQGf5axTXIw6Us8COtNV4k0NOJ9V6A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
