@@ -18,7 +18,10 @@ import com.pharmacare.app.common.repository.PharmacyRepository
 import com.pharmacare.app.common.repository.RequestRepository
 import com.pharmacare.app.common.repository.SessionManager
 import com.pharmacare.app.common.repository.TreatmentRepository
-
+import com.pharmacare.app.firebase.FirebaseAuthRepository
+import com.pharmacare.app.firebase.FirebaseSessionManager
+import com.pharmacare.app.firebase.FirebasePatientRepository
+import com.pharmacare.app.firebase.FirebaseTreatmentRepository
 /**
  * One place where screens get their repositories and helpers.
  *
@@ -29,14 +32,34 @@ import com.pharmacare.app.common.repository.TreatmentRepository
  *
  *     val pharmacies = ServiceLocator.pharmacyRepository.observeAll()
  */
+
 object ServiceLocator {
     private val fakeSession = FakeSessionManager()
 
+    // Real Firebase session is initialized only when needed.
+    private val firebaseSession by lazy {
+        FirebaseSessionManager()
+    }
+
     // Owner: Emna
-    var sessionManager: SessionManager = fakeSession
-    var authRepository: AuthRepository = FakeAuthRepository(fakeSession)
-    var patientRepository: PatientRepository = FakePatientRepository()
-    var treatmentRepository: TreatmentRepository = FakeTreatmentRepository()
+    var sessionManager: SessionManager =
+        if (Config.USE_MOCKS) fakeSession else firebaseSession
+
+    var authRepository: AuthRepository =
+        if (Config.USE_MOCKS) {
+            FakeAuthRepository(fakeSession)
+        } else {
+            FirebaseAuthRepository { user ->
+                firebaseSession.setCurrentUser(user)
+            }
+        }
+
+    var patientRepository: PatientRepository =
+        if (Config.USE_MOCKS) FakePatientRepository()
+        else FirebasePatientRepository()
+    var treatmentRepository: TreatmentRepository =
+        if (Config.USE_MOCKS) FakeTreatmentRepository()
+        else FirebaseTreatmentRepository()
     var notificationHelper: NotificationHelper = StubNotificationHelper()
 
     // Owner: Amina
@@ -45,3 +68,4 @@ object ServiceLocator {
     var requestRepository: RequestRepository = FakeRequestRepository()
     var intentHelper: IntentHelper = StubIntentHelper()
 }
+

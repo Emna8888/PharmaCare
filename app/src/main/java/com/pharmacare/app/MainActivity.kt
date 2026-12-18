@@ -1,20 +1,43 @@
+
 package com.pharmacare.app
 
+import android.content.Intent
 import android.os.Bundle
-import androidx.activity.enableEdgeToEdge
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import com.pharmacare.app.common.ServiceLocator
+import com.pharmacare.app.common.model.UserRole
+import com.pharmacare.app.patient.PatientProfileActivity
 
 class MainActivity : AppCompatActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContentView(R.layout.activity_main)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
+
+        val user = ServiceLocator.sessionManager.getCurrentUser()
+
+        if (user == null) {
+            Toast.makeText(this, "Please log in again", Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
+
+        when (user.role) {
+            UserRole.PATIENT -> {
+                startActivity(
+                    Intent(this, PatientProfileActivity::class.java)
+                )
+                finish()
+            }
+
+            UserRole.PHARMACIST -> {
+                Toast.makeText(
+                    this,
+                    "Pharmacist area is coming next",
+                    Toast.LENGTH_LONG
+                ).show()
+                finish()
+            }
         }
     }
 }

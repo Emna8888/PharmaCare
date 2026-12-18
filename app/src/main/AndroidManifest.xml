@@ -21,6 +21,15 @@
         </activity>
         <activity android:name=".auth.RegisterActivity" android:exported="false" />
         <activity android:name=".MainActivity" android:exported="false" />
+        <activity
+            android:name=".patient.PatientProfileActivity"
+            android:exported="false" />
+        <activity
+            android:name=".patient.PatientDashboardActivity"
+            android:exported="false" />
+        <activity
+            android:name=".patient.PatientTreatmentsActivity"
+            android:exported="false" />
     </application>
 
 </manifest>
