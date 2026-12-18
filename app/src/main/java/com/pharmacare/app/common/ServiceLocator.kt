@@ -66,6 +66,5 @@ object ServiceLocator {
     var pharmacyRepository: PharmacyRepository = FakePharmacyRepository()
     var medicineRepository: MedicineRepository = FakeMedicineRepository()
     var requestRepository: RequestRepository = FakeRequestRepository()
-    var intentHelper: IntentHelper = StubIntentHelper()
+    var intentHelper: IntentHelper = com.pharmacare.app.utils.RealIntentHelper()
 }
-
