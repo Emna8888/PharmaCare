@@ -79,14 +79,27 @@ object FakeData {
         available = quantity > 0, updatedAt = now, syncStatus = SyncStatus.SYNCED
     )
 
+
+
     val medicines: List<Medicine> = listOf(
+        // Pharmacie Centrale Monastir
         med(1, "Paracetamol 500 mg", "Pain", 2.5, 80, 100, 10),
         med(2, "Ibuprofen 400 mg", "Pain", 4.2, 35, 100, 10),
         med(3, "Amoxicillin 500 mg", "Antibiotic", 9.8, 12, 60, 10),
         med(4, "Omeprazole 20 mg", "Digestive", 7.5, 4, 50, 8),
         med(5, "Salbutamol inhaler", "Respiratory", 12.0, 0, 30, 5),
-        med(6, "Vitamin C 1000 mg", "Supplement", 6.0, 55, 80, 10)
+        med(6, "Vitamin C 1000 mg", "Supplement", 6.0, 55, 80, 10),
+
+        // Pharmacie Beni Hassen
+        med(11, "Paracetamol 1 g", "Pain", 3.5, 40, 80, 10)
+            .copy(pharmacyId = "pharmacy-10"),
+        med(12, "Vitamine C 500 mg", "Supplement", 5.0, 30, 60, 8)
+            .copy(pharmacyId = "pharmacy-10"),
+        med(13, "Omeprazole 20 mg", "Digestive", 7.0, 20, 50, 5)
+            .copy(pharmacyId = "pharmacy-10")
     )
+
+
 
     // ------------------------------------------------------------ treatments
     private val treatmentStart: Long = now - Millis.DAY

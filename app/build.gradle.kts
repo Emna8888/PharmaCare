@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.google.services)
+alias(libs.plugins.ksp)
+alias(libs.plugins.google.services)
 }
 
 android {
@@ -45,9 +46,14 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    // Firebase
-    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
-    implementation("com.google.firebase:firebase-auth")
-    implementation("com.google.firebase:firebase-firestore")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
+// Room
+implementation(libs.androidx.room.runtime)
+implementation(libs.androidx.room.ktx)
+ksp(libs.androidx.room.compiler)
+
+// Firebase
+implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+implementation("com.google.firebase:firebase-auth")
+implementation("com.google.firebase:firebase-firestore")
+implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
 }

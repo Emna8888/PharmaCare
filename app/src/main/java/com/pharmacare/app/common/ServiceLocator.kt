@@ -1,5 +1,10 @@
 package com.pharmacare.app.common
 
+import android.content.Context
+import com.pharmacare.app.data.local.amina.PharmaCareDatabase
+import com.pharmacare.app.data.local.amina.RoomPharmacyRepository
+import com.pharmacare.app.data.local.amina.RoomMedicineRepository
+import com.pharmacare.app.data.local.amina.RoomRequestRepository
 import com.pharmacare.app.common.fake.FakeAuthRepository
 import com.pharmacare.app.common.fake.FakeMedicineRepository
 import com.pharmacare.app.common.fake.FakePatientRepository
@@ -67,4 +72,19 @@ object ServiceLocator {
     var medicineRepository: MedicineRepository = FakeMedicineRepository()
     var requestRepository: RequestRepository = FakeRequestRepository()
     var intentHelper: IntentHelper = com.pharmacare.app.utils.RealIntentHelper()
+    fun useRoomRepositories(context: Context) {
+        val database = PharmaCareDatabase.getInstance(context)
+
+        pharmacyRepository = RoomPharmacyRepository(
+            database.pharmacyDao()
+        )
+
+        medicineRepository = RoomMedicineRepository(
+            database
+        )
+
+        requestRepository = RoomRequestRepository(
+            database
+        )
+    }
 }
