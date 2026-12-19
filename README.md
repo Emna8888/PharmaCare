@@ -1,262 +1,262 @@
 
 # PharmaCare
-### A Connected Android Platform for Medication Management and Pharmacy Coordination
+### Une plateforme Android connectée pour la gestion des traitements et la coordination avec les pharmacies
 
-PharmaCare is an Android application developed with **Kotlin** to simplify medication management and improve communication between patients and pharmacists.
+PharmaCare est une application Android développée en **Kotlin**, conçue pour simplifier la gestion des traitements médicaux et améliorer la communication entre les patients et les pharmaciens.
 
-The application brings together treatment scheduling, medication reminders, patient health routines, pharmacy inventory management, and prescription-related requests in one connected platform.
+L'application regroupe la planification des traitements, les rappels de prise de médicaments, le suivi quotidien des traitements, la gestion des stocks pharmaceutiques et les demandes adressées aux pharmacies au sein d'une seule plateforme connectée.
 
-Built around two complementary user roles, PharmaCare provides dedicated experiences for patients and pharmacists, supported by Firebase cloud services and local data persistence.
-
----
-
-## Table of Contents
-
-- [Project Overview](#project-overview)
-- [Key Features](#key-features)
-- [Patient Module](#1-patient-module)
-- [Pharmacist Module](#2-pharmacist-module)
-- [Technical Architecture](#technical-architecture)
-- [Technology Stack](#technology-stack)
-- [Data Management](#data-management)
-- [Reliability and Data Integrity](#reliability-and-data-integrity)
-- [User Experience](#user-experience)
-- [Installation and Setup](#installation-and-setup)
-- [Build and Run](#build-and-run)
-- [Application Demonstration](#application-demonstration)
-- [Validation and Testing](#validation-and-testing)
+Reposant sur deux rôles complémentaires, PharmaCare propose des interfaces dédiées aux patients et aux pharmaciens, soutenues par les services cloud Firebase et un système de persistance locale.
 
 ---
 
-## Project Overview
+## Table des matières
 
-Managing medication schedules and coordinating with pharmacies can involve several disconnected tasks. Patients need to keep track of their treatments and doses, while pharmacists need an organized way to manage medicine availability and handle incoming requests.
+- [Présentation du projet](#présentation-du-projet)
+- [Fonctionnalités principales](#fonctionnalités-principales)
+- [1. Module Patient](#1-module-patient)
+- [2. Module Pharmacien](#2-module-pharmacien)
+- [Architecture technique](#architecture-technique)
+- [Technologies utilisées](#technologies-utilisées)
+- [Gestion des données](#gestion-des-données)
+- [Fiabilité et intégrité des données](#fiabilité-et-intégrité-des-données)
+- [Expérience utilisateur](#expérience-utilisateur)
+- [Installation et configuration](#installation-et-configuration)
+- [Compilation et exécution](#compilation-et-exécution)
+- [Démonstration de l'application](#démonstration-de-lapplication)
+- [Validation et tests](#validation-et-tests)
 
-PharmaCare addresses these needs through a unified mobile application.
+---
 
-The platform is designed around three main objectives:
+## Présentation du projet
 
-- **Medication adherence:** Help patients organize their treatments, monitor their progress, and receive timely reminders.
-- **Pharmacy management:** Give pharmacists tools to maintain their pharmacy profiles, manage medicine stock, and process patient requests.
-- **Connected data management:** Synchronize application data with Firebase while supporting local persistence.
+La gestion des traitements médicaux et la coordination avec les pharmacies impliquent souvent plusieurs tâches indépendantes. Les patients doivent suivre leurs traitements et leurs prises de médicaments, tandis que les pharmaciens ont besoin d'un système organisé pour gérer la disponibilité des médicaments et traiter les demandes reçues.
 
-Rather than providing two independent applications, PharmaCare connects both roles through shared data and coordinated workflows.
+PharmaCare répond à ces besoins à travers une application mobile unifiée.
 
-## Key Features
+La plateforme repose sur trois objectifs principaux :
 
-| Area | Implemented capabilities |
+- **Suivi des traitements :** aider les patients à organiser leurs traitements, suivre leur progression et recevoir des rappels au moment approprié.
+- **Gestion pharmaceutique :** permettre aux pharmaciens de gérer les informations de leur pharmacie, leurs stocks de médicaments et les demandes des patients.
+- **Gestion centralisée des données :** synchroniser les données de l'application avec Firebase tout en prenant en charge leur persistance locale.
+
+Plutôt que de proposer deux applications indépendantes, PharmaCare connecte les deux profils grâce à des données partagées et des workflows coordonnés.
+
+## Fonctionnalités principales
+
+| Domaine | Fonctionnalités implémentées |
 |---|---|
-| Authentication | Patient and pharmacist registration and login |
-| Role management | Dedicated patient and pharmacist interfaces |
-| Treatment management | Add and manage treatments with configurable schedules |
-| Dose scheduling | Generate scheduled doses based on treatment parameters |
-| Notifications | Medication reminders and notification handling |
-| Patient dashboard | Treatment progress, remaining pills, daily doses, and next-dose countdown |
-| Pharmacy profiles | Pharmacist-specific pharmacy information |
-| Inventory management | Add and manage medicines and available quantities |
-| Pharmacy requests | Submit, receive, filter, and update patient requests |
-| Cloud persistence | Firebase Authentication and Cloud Firestore integration |
-| Local persistence | Room database integration and synchronization status tracking |
+| Authentification | Inscription et connexion des patients et des pharmaciens |
+| Gestion des rôles | Interfaces dédiées aux patients et aux pharmaciens |
+| Gestion des traitements | Ajout et gestion des traitements avec des horaires configurables |
+| Planification des prises | Génération des prises programmées à partir des paramètres du traitement |
+| Notifications | Rappels de prise des médicaments |
+| Tableau de bord patient | Progression des traitements, quantité restante, prises quotidiennes et compte à rebours avant la prochaine prise |
+| Profils des pharmacies | Gestion des informations propres à chaque pharmacie |
+| Gestion des stocks | Ajout et gestion des médicaments et de leurs quantités disponibles |
+| Demandes aux pharmacies | Envoi, réception, filtrage et mise à jour des demandes des patients |
+| Persistance cloud | Intégration de Firebase Authentication et Cloud Firestore |
+| Persistance locale | Intégration de la base de données Room et suivi de l'état de synchronisation |
 
 ---
 
-## 1. Patient Module
+## 1. Module Patient
 
-The patient interface focuses on treatment organization, daily medication tracking, and pharmacy interaction.
+L'interface patient est centrée sur l'organisation des traitements, le suivi quotidien des prises et l'interaction avec les pharmacies.
 
-### 1.1 Patient Dashboard
+### 1.1 Tableau de bord patient
 
-The dashboard provides an overview of the patient's medication routine through dedicated indicators:
+Le tableau de bord présente une vue d'ensemble du suivi des traitements grâce à plusieurs indicateurs :
 
-- **Next Dose:** Displays the time remaining until the next scheduled dose.
-- **Treatment Progress:** Provides an overview of ongoing treatment progress.
-- **Doses Taken Today:** Tracks the number of doses marked as taken during the current day.
-- **Remaining Pills:** Displays the remaining medication quantity.
+- **Prochaine prise :** affiche le temps restant avant la prochaine prise programmée.
+- **Progression des traitements :** présente un aperçu de l'avancement des traitements en cours.
+- **Prises effectuées aujourd'hui :** suit le nombre de prises marquées comme effectuées durant la journée.
+- **Médicaments restants :** affiche la quantité restante de médicaments.
 
-These indicators help patients understand their treatment status without navigating through multiple screens.
+Ces indicateurs permettent aux patients de consulter rapidement leur situation sans devoir parcourir plusieurs écrans.
 
-### 1.2 Treatment Management
+### 1.2 Gestion des traitements
 
-Patients can add treatments through a dedicated form containing:
+Les patients peuvent ajouter des traitements à travers un formulaire dédié contenant les informations suivantes :
 
-- Medication name
-- Dosage per intake
-- Frequency in hours
-- Treatment duration in days
-- Initial quantity of tablets
+- Nom du médicament
+- Dosage par prise
+- Fréquence en heures
+- Durée du traitement en jours
+- Quantité initiale de comprimés
 
-After a treatment is registered, the application generates its corresponding dose schedule.
+Après l'enregistrement d'un traitement, l'application génère automatiquement le calendrier correspondant aux prises prévues.
 
-Patients can view their treatments, inspect scheduled doses, and update dose status.
+Les patients peuvent consulter leurs traitements, examiner les prises programmées et mettre à jour leur statut.
 
-### 1.3 Medication Reminders
+### 1.3 Rappels de prise des médicaments
 
-PharmaCare integrates Android notifications to remind patients about scheduled medication doses.
+PharmaCare intègre le système de notifications Android afin de rappeler aux patients les prises de médicaments programmées.
 
-The reminder system is connected to the treatment scheduling functionality, helping patients stay informed about upcoming doses.
+Le système de rappels est connecté à la fonctionnalité de planification des traitements et permet aux patients de recevoir des notifications concernant leurs prochaines prises.
 
-### 1.4 Dose Tracking and Quantity Management
+### 1.4 Suivi des prises et gestion des quantités
 
-Patients can mark scheduled doses as taken.
+Les patients peuvent marquer les prises programmées comme effectuées.
 
-The application updates the dose status and adjusts the remaining medication quantity accordingly.
+L'application met alors à jour le statut de la prise et ajuste la quantité restante de médicaments en conséquence.
 
-Duplicate dose updates are prevented through transactional repository operations, ensuring that a dose is not counted multiple times.
+Les opérations transactionnelles au niveau du Repository permettent d'éviter les mises à jour en double et garantissent qu'une même prise ne soit pas comptabilisée plusieurs fois.
 
-### 1.5 Patient Profile
+### 1.5 Profil patient
 
-Patients can access and update their profile information.
+Les patients peuvent consulter et modifier leurs informations personnelles depuis un écran dédié.
 
-Profile data is persisted and remains available when the user returns to the application.
+Les informations du profil sont sauvegardées et restent disponibles lorsque l'utilisateur accède de nouveau à l'application.
 
-### 1.6 Pharmacy Requests
+### 1.6 Demandes aux pharmacies
 
-Patients can interact with pharmacies through a dedicated request interface.
+Les patients peuvent interagir avec les pharmacies à travers une interface dédiée aux demandes.
 
-They can:
+Ils peuvent :
 
-- Browse available pharmacy options.
-- Select a pharmacy.
-- Submit a request.
-- Consult their request history.
-- Follow request status updates.
+- Consulter les pharmacies disponibles.
+- Sélectionner une pharmacie.
+- Soumettre une demande.
+- Consulter l'historique de leurs demandes.
+- Suivre l'évolution du statut de leurs demandes.
 
-Requests are associated with the selected pharmacy, allowing the corresponding pharmacist to manage them.
-
----
-
-## 2. Pharmacist Module
-
-The pharmacist interface provides dedicated tools for pharmacy administration and patient request management.
-
-### 2.1 Pharmacy Profile Management
-
-Pharmacists can access and manage their pharmacy information through a dedicated profile screen.
-
-Pharmacy records are associated with the corresponding pharmacist account.
-
-### 2.2 Medicine Stock Management
-
-PharmaCare provides an inventory management interface allowing pharmacists to:
-
-- Add medicines to their stock.
-- Specify medicine names and categories.
-- Set available quantities.
-- Define medicine prices.
-- View and manage their inventory.
-
-Stock information is associated with the pharmacist's pharmacy rather than being shared indiscriminately across accounts.
-
-### 2.3 Patient Request Inbox
-
-Pharmacists receive patient requests through a dedicated inbox.
-
-The interface provides:
-
-- Pharmacy-specific request retrieval.
-- Request history.
-- Status filtering.
-- Request status management.
-- Request-related countdown information.
-
-This creates a connected workflow between the patient submitting a request and the pharmacist handling it.
-
-### 2.4 Request Lifecycle
-
-The application connects the patient request interface with the pharmacist inbox.
-
-When a patient submits a request, it is associated with the selected pharmacy. The corresponding pharmacist can retrieve and manage that request, with status changes reflected through the application's data layer.
+Chaque demande est associée à la pharmacie sélectionnée afin de permettre au pharmacien concerné de la consulter et de la traiter.
 
 ---
 
-## Technical Architecture
+## 2. Module Pharmacien
 
-PharmaCare follows a repository-oriented architecture that separates user interfaces, application operations, and data persistence.
+L'interface pharmacien propose des fonctionnalités dédiées à l'administration de la pharmacie et à la gestion des demandes des patients.
 
-### Architecture Overview
+### 2.1 Gestion du profil de la pharmacie
+
+Les pharmaciens peuvent consulter et gérer les informations de leur pharmacie depuis un écran dédié.
+
+Chaque fiche de pharmacie est associée au compte du pharmacien correspondant.
+
+### 2.2 Gestion du stock de médicaments
+
+PharmaCare propose une interface de gestion des stocks permettant aux pharmaciens de :
+
+- Ajouter des médicaments à leur stock.
+- Renseigner les noms et les catégories des médicaments.
+- Définir les quantités disponibles.
+- Définir les prix des médicaments.
+- Consulter et gérer leur inventaire.
+
+Les informations du stock sont associées à la pharmacie du pharmacien concerné et ne sont pas partagées indistinctement entre les différents comptes.
+
+### 2.3 Boîte de réception des demandes
+
+Les pharmaciens reçoivent les demandes des patients à travers une boîte de réception dédiée.
+
+Cette interface propose :
+
+- La récupération des demandes propres à chaque pharmacie.
+- L'accès à l'historique des demandes.
+- Le filtrage selon le statut des demandes.
+- La gestion des statuts.
+- L'affichage des informations de compte à rebours liées aux demandes.
+
+Cette fonctionnalité établit un workflow connecté entre le patient qui soumet une demande et le pharmacien chargé de la traiter.
+
+### 2.4 Cycle de traitement des demandes
+
+L'application relie directement l'interface de soumission des demandes des patients à la boîte de réception des pharmaciens.
+
+Lorsqu'un patient soumet une demande, celle-ci est associée à la pharmacie sélectionnée. Le pharmacien correspondant peut ensuite la récupérer et la gérer. Les changements de statut sont répercutés à travers la couche de gestion des données de l'application.
+
+---
+
+## Architecture technique
+
+PharmaCare adopte une architecture basée sur le **Repository Pattern**, qui sépare les interfaces utilisateur, les opérations de l'application et les mécanismes de persistance des données.
+
+### Vue d'ensemble de l'architecture
 
 ```mermaid
 flowchart TD
-    A["Android Application - Kotlin"] --> B["Patient Interface"]
-    A --> C["Pharmacist Interface"]
+    A["Application Android - Kotlin"] --> B["Interface Patient"]
+    A --> C["Interface Pharmacien"]
 
-    B --> D["Repository Layer"]
+    B --> D["Couche Repository"]
     C --> D
 
-    D --> E["Firebase Repositories"]
-    D --> F["Local Room Repositories"]
+    D --> E["Repositories Firebase"]
+    D --> F["Repositories locaux Room"]
     D --> G["Fake Repositories"]
 
     E --> H["Firebase Authentication"]
     E --> I["Cloud Firestore"]
 
-    F --> J["Room Database"]
-    G --> K["Simulated Application Data"]
+    F --> J["Base de données Room"]
+    G --> K["Données simulées de l'application"]
 ```
 
-### Main Architectural Components
+### Principaux composants architecturaux
 
-**Presentation Layer**
+**Couche Présentation (Presentation Layer)**
 
-Contains the Android activities and user interfaces for patient and pharmacist workflows.
+Contient les Activities Android et les interfaces utilisateur correspondant aux workflows des patients et des pharmaciens.
 
-**Repository Layer**
+**Couche Repository (Repository Layer)**
 
-Provides a common abstraction for accessing application data. It separates business operations from the underlying persistence implementation.
+Fournit une abstraction commune pour accéder aux données de l'application. Elle sépare les opérations métier de leur implémentation technique au niveau de la persistance.
 
-**Firebase Data Layer**
+**Couche Firebase (Firebase Data Layer)**
 
-Handles authentication and cloud data operations through Firebase repositories.
+Gère l'authentification et les opérations sur les données cloud à travers les repositories Firebase.
 
-**Local Data Layer**
+**Couche locale (Local Data Layer)**
 
-Uses Room to support local persistence and synchronization-state tracking.
+Utilise Room pour assurer la persistance locale et le suivi de l'état de synchronisation des données.
 
-**Fake Data Layer**
+**Couche de données simulées (Fake Data Layer)**
 
-Provides simulated repositories and data for development and testing without requiring every workflow to depend on live cloud data.
-
----
-
-## Technology Stack
-
-| Technology | Purpose |
-|---|---|
-| Kotlin | Main application programming language |
-| Android SDK | Native Android application development |
-| Android Studio | Development environment |
-| Firebase Authentication | User authentication |
-| Cloud Firestore | Cloud-based data persistence |
-| Room | Local database persistence |
-| Kotlin Coroutines | Asynchronous application operations |
-| Kotlin Flow | Reactive observation of application data |
-| Android Notifications | Medication reminders |
-| Gradle | Build automation and dependency management |
-| Git and GitHub | Version control and collaborative development |
+Fournit des repositories et des données simulées pour le développement et les tests, sans imposer que chaque workflow dépende des services cloud en temps réel.
 
 ---
 
-## Data Management
+## Technologies utilisées
 
-PharmaCare manages several interconnected data entities.
-
-| Entity | Responsibility |
+| Technologie | Utilisation |
 |---|---|
-| Users | Authentication-related user information and roles |
-| Patients | Patient profile information |
-| Pharmacies | Pharmacy information associated with pharmacists |
-| Medicines | Pharmacy inventory records |
-| Treatments | Patient treatment information |
-| Doses | Individual scheduled dose records |
-| Requests | Patient-to-pharmacy requests |
+| Kotlin | Langage principal de développement |
+| Android SDK | Développement de l'application Android native |
+| Android Studio | Environnement de développement |
+| Firebase Authentication | Authentification des utilisateurs |
+| Cloud Firestore | Persistance des données dans le cloud |
+| Room | Persistance dans une base de données locale |
+| Kotlin Coroutines | Gestion des opérations asynchrones |
+| Kotlin Flow | Observation réactive des données de l'application |
+| Android Notifications | Rappels de prise des médicaments |
+| Gradle | Automatisation de la compilation et gestion des dépendances |
+| Git et GitHub | Gestion de versions et développement collaboratif |
 
-### Firebase Integration
+---
 
-Firebase provides the application's cloud authentication and persistence infrastructure.
+## Gestion des données
 
-Cloud data is organized around the application's main entities, allowing patient and pharmacist workflows to operate on shared information.
+PharmaCare gère plusieurs entités interconnectées.
 
-Important data collections include:
+| Entité | Responsabilité |
+|---|---|
+| Users | Informations des utilisateurs liées à l'authentification et aux rôles |
+| Patients | Informations des profils patients |
+| Pharmacies | Informations des pharmacies associées aux pharmaciens |
+| Medicines | Enregistrements des médicaments dans les stocks |
+| Treatments | Informations relatives aux traitements des patients |
+| Doses | Enregistrements individuels des prises programmées |
+| Requests | Demandes échangées entre les patients et les pharmacies |
+
+### Intégration Firebase
+
+Firebase fournit l'infrastructure d'authentification cloud et de persistance des données de l'application.
+
+Les données cloud sont organisées autour des principales entités de l'application, permettant aux workflows des patients et des pharmaciens de fonctionner à partir d'informations partagées.
+
+Les principales collections de données comprennent :
 
 - `users`
 - `patients`
@@ -265,185 +265,185 @@ Important data collections include:
 - `treatments`
 - `requests`
 
-Scheduled doses are also stored in treatment-related dose subcollections.
+Les prises programmées sont également enregistrées dans des sous-collections associées aux traitements.
 
-### Local Persistence
+### Persistance locale
 
-The application also integrates Room as a local persistence layer.
+L'application intègre également Room comme couche de persistance locale.
 
-Synchronization states such as `PENDING` and `SYNCED` are used to track local data synchronization.
+Des états de synchronisation tels que `PENDING` et `SYNCED` permettent de suivre la synchronisation des données locales.
 
-The repository abstraction allows the application to work with different data sources while keeping the presentation layer independent of their implementation.
-
----
-
-## Reliability and Data Integrity
-
-Beyond implementing the main application workflows, PharmaCare incorporates mechanisms intended to maintain consistent application data.
-
-### Atomic Dose Updates
-
-Marking a dose as taken involves coordinated updates to the dose record and the corresponding treatment quantity.
-
-Firestore transactions are used to ensure these operations are handled together.
-
-### Duplicate Action Protection
-
-A dose is checked before being marked as taken. Already processed doses cannot trigger another medication quantity decrement.
-
-### Pharmacy-Specific Request Routing
-
-Requests are associated with a pharmacy identifier.
-
-The pharmacist inbox retrieves requests for the corresponding pharmacy, preventing unrelated pharmacy requests from being mixed together.
-
-### Reactive Data Observation
-
-Kotlin Flow and Firestore snapshot listeners allow relevant screens to observe changes in application data.
-
-### Input Validation
-
-Treatment forms validate entered information before attempting to save treatment and dose schedule records.
+L'abstraction Repository permet à l'application d'utiliser différentes sources de données tout en maintenant la couche de présentation indépendante de leur implémentation.
 
 ---
 
-## User Experience
+## Fiabilité et intégrité des données
 
-The application provides separate interfaces for patients and pharmacists while maintaining a consistent visual identity.
+Au-delà de l'implémentation des principales fonctionnalités, PharmaCare intègre plusieurs mécanismes destinés à préserver la cohérence des données de l'application.
 
-The interface includes:
+### Mises à jour atomiques des prises
 
-- French-language user-facing content.
-- Dedicated navigation for each user role.
-- Consistent colors, typography, and component styling.
-- Structured information cards.
-- Status indicators and readable request states.
-- Scrollable screens and forms.
-- Clear feedback through notifications and application messages.
+Le fait de marquer une prise comme effectuée implique des mises à jour coordonnées de l'enregistrement de la prise et de la quantité restante dans le traitement correspondant.
 
-The visual design uses a consistent green-based palette, with light backgrounds, white cards, and clear visual hierarchy.
+Les transactions Firestore permettent de traiter ces opérations de manière coordonnée.
+
+### Prévention des actions en double
+
+Une prise est vérifiée avant d'être marquée comme effectuée. Une prise déjà traitée ne peut pas déclencher une nouvelle diminution de la quantité de médicaments.
+
+### Routage des demandes par pharmacie
+
+Chaque demande est associée à un identifiant de pharmacie.
+
+La boîte de réception du pharmacien récupère uniquement les demandes correspondant à sa pharmacie, évitant ainsi le mélange des demandes appartenant à différentes pharmacies.
+
+### Observation réactive des données
+
+Kotlin Flow et les écouteurs Firestore Snapshot permettent aux écrans concernés d'observer les changements des données de l'application.
+
+### Validation des saisies
+
+Les formulaires de traitement vérifient les informations saisies avant de procéder à l'enregistrement du traitement et des prises programmées.
 
 ---
 
-## Installation and Setup
+## Expérience utilisateur
 
-### Prerequisites
+L'application propose des interfaces distinctes pour les patients et les pharmaciens, tout en conservant une identité visuelle cohérente.
+
+L'interface comprend :
+
+- Des contenus et des libellés en français.
+- Une navigation adaptée à chaque rôle utilisateur.
+- Une cohérence des couleurs, de la typographie et du style des composants.
+- Des cartes d'information structurées.
+- Des indicateurs visuels et des statuts de demandes lisibles.
+- Des écrans et formulaires défilants.
+- Des retours clairs à travers les notifications et les messages de l'application.
+
+Le design visuel repose sur une palette cohérente dominée par le vert, avec des arrière-plans clairs, des cartes blanches et une hiérarchie visuelle lisible.
+
+---
+
+## Installation et configuration
+
+### Prérequis
 
 - Android Studio
 - Android SDK
-- JDK compatible with the project's Gradle configuration
-- A Firebase project
+- JDK compatible avec la configuration Gradle du projet
+- Un projet Firebase
 
-### Firebase Configuration
+### Configuration Firebase
 
-1. Create or select a Firebase project.
-2. Register the Android application in Firebase using the application's configured package identifier.
-3. Download the `google-services.json` configuration file.
-4. Place it inside the application's `app/` directory.
-5. Enable the required Firebase Authentication sign-in method.
-6. Create and configure a Cloud Firestore database.
-7. Ensure the Firebase project is configured with the required application permissions and security rules.
+1. Créer ou sélectionner un projet Firebase.
+2. Enregistrer l'application Android dans Firebase en utilisant l'identifiant de package configuré dans le projet.
+3. Télécharger le fichier de configuration `google-services.json`.
+4. Placer ce fichier dans le répertoire `app/` de l'application.
+5. Activer la méthode de connexion requise dans Firebase Authentication.
+6. Créer et configurer une base de données Cloud Firestore.
+7. Vérifier que le projet Firebase dispose des autorisations et des règles de sécurité nécessaires.
 
-**Important:** Do not commit private credentials, service-account keys, or other sensitive configuration files to a public repository.
+**Important :** Ne jamais publier de clés privées, de clés de comptes de service ou d'autres fichiers de configuration sensibles dans un dépôt public.
 
 ---
 
-## Build and Run
+## Compilation et exécution
 
-Clone the repository:
+Cloner le dépôt :
 
 ```bash
 git clone https://github.com/Emna8888/PharmaCare.git
 ```
 
-Navigate to the project:
+Accéder au répertoire du projet :
 
 ```bash
 cd PharmaCare
 ```
 
-Build the application:
+Compiler l'application :
 
 ```bash
 ./gradlew assembleDebug
 ```
 
-Compile the Kotlin application:
+Compiler le code Kotlin de l'application :
 
 ```bash
 ./gradlew :app:compileDebugKotlin
 ```
 
-Open the project in Android Studio, allow Gradle synchronization to complete, and run the application on an Android emulator or compatible device.
+Ouvrir le projet dans Android Studio, attendre la fin de la synchronisation Gradle, puis lancer l'application sur un émulateur Android ou un appareil compatible.
 
 ---
 
-## Application Demonstration
+## Démonstration de l'application
 
-The application can be demonstrated through two complementary user journeys.
+L'application peut être présentée à travers deux parcours utilisateurs complémentaires.
 
-### Patient Journey
+### Parcours Patient
 
-1. Register or log in as a patient.
-2. Explore the patient dashboard and its indicators.
-3. Add a treatment and configure its schedule.
-4. Observe the generated doses.
-5. Receive a medication reminder.
-6. Mark a scheduled dose as taken.
-7. Explore the pharmacy request interface.
-8. Submit a request and follow its status.
+1. S'inscrire ou se connecter en tant que patient.
+2. Explorer le tableau de bord et ses différents indicateurs.
+3. Ajouter un traitement et configurer son calendrier.
+4. Consulter les prises générées.
+5. Recevoir un rappel de prise de médicament.
+6. Marquer une prise programmée comme effectuée.
+7. Explorer l'interface des demandes aux pharmacies.
+8. Soumettre une demande et suivre son statut.
 
-### Pharmacist Journey
+### Parcours Pharmacien
 
-1. Register or log in as a pharmacist.
-2. Access the pharmacy profile.
-3. Add medicines to the pharmacy stock.
-4. Consult the request inbox.
-5. Filter incoming requests.
-6. Manage request statuses.
+1. S'inscrire ou se connecter en tant que pharmacien.
+2. Accéder au profil de la pharmacie.
+3. Ajouter des médicaments au stock.
+4. Consulter la boîte de réception des demandes.
+5. Filtrer les demandes reçues.
+6. Gérer les statuts des demandes.
 
-These workflows demonstrate how both user roles interact through the same application and its connected data infrastructure.
-
----
-
-## Validation and Testing
-
-The application has undergone build verification and manual functional testing.
-
-The validation process covered:
-
-- Application compilation.
-- Patient authentication and dashboard access.
-- Patient profile updates and persistence.
-- Treatment creation and dose scheduling.
-- Medication notification delivery.
-- Dose tracking and treatment quantity updates.
-- Patient pharmacy request submission and history.
-- Pharmacist account access.
-- Pharmacy profile and stock management.
-- Pharmacist request inbox and status handling.
-
-The main patient and pharmacist workflows were exercised in the running application.
+Ces deux parcours démontrent comment les patients et les pharmaciens interagissent à travers une même application et une infrastructure de données connectée.
 
 ---
 
-## Project Scope
+## Validation et tests
 
-PharmaCare brings together several aspects of mobile application development:
+L'application a fait l'objet de vérifications de compilation et de tests fonctionnels manuels.
 
-- Role-based application workflows.
-- Native Android interface development.
-- Cloud authentication and database integration.
-- Local database persistence.
-- Repository-based data access.
-- Reactive data observation.
-- Scheduled notifications.
-- Transactional data updates.
-- Cross-role communication and request management.
-- Application testing and interface consistency.
+Le processus de validation a couvert :
 
-The result is a connected medication and pharmacy management application that combines practical user workflows with a structured Android and Firebase implementation.
+- La compilation de l'application.
+- L'authentification des patients et l'accès au tableau de bord.
+- La modification et la persistance du profil patient.
+- La création des traitements et la planification des prises.
+- La réception des notifications de rappel.
+- Le suivi des prises et la mise à jour des quantités restantes.
+- La soumission des demandes aux pharmacies et la consultation de leur historique.
+- L'accès aux comptes pharmaciens.
+- La gestion du profil de la pharmacie et de son stock.
+- La boîte de réception des demandes et la gestion de leurs statuts.
+
+Les principaux workflows des patients et des pharmaciens ont été exécutés et vérifiés dans l'application en fonctionnement.
 
 ---
 
-**PharmaCare — Connecting patients, treatments, and pharmacies through one mobile platform.**
+## Périmètre du projet
+
+PharmaCare regroupe plusieurs aspects essentiels du développement d'applications mobiles :
+
+- Gestion des workflows selon les rôles utilisateurs.
+- Développement d'interfaces Android natives.
+- Intégration de l'authentification et des bases de données cloud.
+- Persistance des données dans une base locale.
+- Accès aux données à travers le Repository Pattern.
+- Observation réactive des données.
+- Notifications programmées.
+- Mises à jour transactionnelles des données.
+- Communication entre les différents profils et gestion des demandes.
+- Tests fonctionnels et cohérence des interfaces.
+
+Le résultat est une application connectée de gestion des traitements et des pharmacies, associant des fonctionnalités concrètes à une architecture Android et Firebase structurée.
+
+---
+
+**PharmaCare — Connecter les patients, leurs traitements et les pharmacies au sein d'une seule plateforme mobile.**
