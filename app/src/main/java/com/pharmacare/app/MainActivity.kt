@@ -20,6 +20,7 @@ import com.pharmacare.app.common.ServiceLocator
 import com.pharmacare.app.common.model.UserRole
 import com.pharmacare.app.patient.PatientProfileActivity
 import com.pharmacare.app.pharmacy.PharmacyProfileActivity
+import com.pharmacare.app.patient.PatientTreatmentsActivity
 import com.pharmacare.app.pharmacy.StockActivity
 import com.pharmacare.app.requests.RequestInboxActivity
 
@@ -254,7 +255,7 @@ class MainActivity : AppCompatActivity() {
                 "Consulter et gérer mes traitements"
             ) {
                 startActivity(
-                    Intent(this, PatientDashboardActivity::class.java)
+                    Intent(this, PatientTreatmentsActivity::class.java)
                 )
             }
 
@@ -268,8 +269,8 @@ class MainActivity : AppCompatActivity() {
                 )
             }
         }
-            }
-        }
+
+
 
         val logout = TextView(this).apply {
             text = "↪   Se déconnecter"

@@ -219,7 +219,7 @@ class PatientProfileActivity : AppCompatActivity() {
                     ).show()
 
                     startActivity(
-                        Intent(this@PatientProfileActivity, PatientDashboardActivity::class.java)
+                        Intent(this@PatientProfileActivity, com.pharmacare.app.MainActivity::class.java)
                     )
                     finish()
                 }

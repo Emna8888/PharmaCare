@@ -13,7 +13,7 @@ import com.pharmacare.app.common.fake.FakeRequestRepository
 import com.pharmacare.app.common.fake.FakeSessionManager
 import com.pharmacare.app.common.fake.FakeTreatmentRepository
 import com.pharmacare.app.common.fake.StubIntentHelper
-import com.pharmacare.app.common.fake.StubNotificationHelper
+import com.pharmacare.app.notifications.AndroidNotificationHelper
 import com.pharmacare.app.common.helpers.IntentHelper
 import com.pharmacare.app.common.helpers.NotificationHelper
 import com.pharmacare.app.common.repository.AuthRepository
@@ -65,7 +65,7 @@ object ServiceLocator {
     var treatmentRepository: TreatmentRepository =
         if (Config.USE_MOCKS) FakeTreatmentRepository()
         else FirebaseTreatmentRepository()
-    var notificationHelper: NotificationHelper = StubNotificationHelper()
+    var notificationHelper: NotificationHelper = AndroidNotificationHelper()
 
     // Owner: Amina
     var pharmacyRepository: PharmacyRepository = FakePharmacyRepository()

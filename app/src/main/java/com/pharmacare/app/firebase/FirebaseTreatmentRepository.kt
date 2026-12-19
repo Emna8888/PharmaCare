@@ -121,8 +121,9 @@ class FirebaseTreatmentRepository(
         treatmentId: String
     ): Flow<List<DoseLog>> = callbackFlow {
 
-        val listener = db.collectionGroup("doses")
-            .whereEqualTo("treatmentId", treatmentId)
+        val listener = treatmentsCollection
+            .document(treatmentId)
+            .collection("doses")
             .addSnapshotListener { snapshot, error ->
 
                 if (error != null) {
