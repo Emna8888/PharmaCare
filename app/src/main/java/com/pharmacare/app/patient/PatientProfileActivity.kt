@@ -17,8 +17,34 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.ViewGroup
 
 class PatientProfileActivity : AppCompatActivity() {
+    private val green = Color.rgb(23, 107, 69)
+    private val backgroundColor = Color.rgb(244, 247, 245)
+    private val textColor = Color.rgb(36, 51, 43)
+    private val mutedColor = Color.rgb(109, 123, 114)
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    private fun roundedBackground(
+        color: Int,
+        radius: Int,
+        strokeColor: Int? = null
+    ): GradientDrawable {
+        return GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
+
+            if (strokeColor != null) {
+                setStroke(dp(1), strokeColor)
+            }
+        }
+    }
 
     private lateinit var birthDateInput: EditText
     private lateinit var allergiesInput: EditText
@@ -38,7 +64,7 @@ class PatientProfileActivity : AppCompatActivity() {
         val user = ServiceLocator.sessionManager.getCurrentUser()
 
         if (user == null) {
-            Toast.makeText(this, "Please log in first", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Veuillez vous connecter d'abord", Toast.LENGTH_LONG).show()
             finish()
             return
         }
@@ -57,83 +83,174 @@ class PatientProfileActivity : AppCompatActivity() {
     }
 
     private fun createLayout() {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(40, 40, 40, 40)
+        val scrollView = ScrollView(this).apply {
+            setBackgroundColor(backgroundColor)
+            isFillViewport = true
         }
-
-        val scrollView = ScrollView(this)
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(28), dp(20), dp(32))
+        }
+
+        content.addView(TextView(this).apply {
+            text = "Mon profil"
+            textSize = 26f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(textColor)
+        })
+
+        content.addView(TextView(this).apply {
+            text = "Gérez vos informations personnelles et vos préférences"
+            textSize = 14f
+            setTextColor(mutedColor)
+            setPadding(0, dp(6), 0, dp(24))
+        })
+
+        val profileCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+            background = roundedBackground(
+                Color.WHITE,
+                18,
+                Color.rgb(224, 233, 227)
+            )
+            elevation = dp(2).toFloat()
         }
 
         fun addLabel(text: String) {
-            content.addView(TextView(this).apply {
+            profileCard.addView(TextView(this).apply {
                 this.text = text
-                textSize = 16f
-                setPadding(0, 20, 0, 8)
+                textSize = 14f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(textColor)
+                setPadding(0, dp(14), 0, dp(8))
             })
         }
 
         fun addField(hint: String, multiline: Boolean = false): EditText {
             val field = EditText(this).apply {
                 this.hint = hint
-                textSize = 16f
+                textSize = 14f
+                setTextColor(textColor)
+                setHintTextColor(mutedColor)
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                background = roundedBackground(
+                    Color.WHITE,
+                    12,
+                    Color.rgb(224, 233, 227)
+                )
+
                 if (multiline) {
                     minLines = 3
-                    gravity = android.view.Gravity.TOP
+                    gravity = Gravity.TOP
                 }
             }
 
-            content.addView(field)
+            profileCard.addView(
+                field,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+
             return field
         }
 
-        content.addView(TextView(this).apply {
-            text = "Complete your patient profile"
-            textSize = 24f
-            setPadding(0, 0, 0, 20)
-        })
-
-        addLabel("Date of birth")
-        birthDateInput = addField("Select your birth date").apply {
+        addLabel("Date de naissance")
+        birthDateInput = addField("Sélectionnez votre date de naissance").apply {
             isFocusable = false
             isClickable = true
         }
 
         addLabel("Allergies")
         allergiesInput = addField(
-            "Enter your allergies, or write None",
+            "Indiquez vos allergies, ou écrivez Aucune",
             multiline = true
         )
 
-        addLabel("Caregiver name")
-        caregiverNameInput = addField("Caregiver's full name")
+        addLabel("Personne à contacter")
+        caregiverNameInput = addField("Nom complet de la personne à contacter")
 
-        addLabel("Caregiver phone")
-        caregiverPhoneInput = addField("Caregiver's phone number")
+        addLabel("Téléphone de la personne à contacter")
+        caregiverPhoneInput = addField("Numéro de téléphone")
+
+        content.addView(
+            profileCard,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        val notificationCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+            background = roundedBackground(
+                Color.WHITE,
+                18,
+                Color.rgb(224, 233, 227)
+            )
+            elevation = dp(2).toFloat()
+        }
+
+        notificationCard.addView(TextView(this).apply {
+            text = "Rappels et notifications"
+            textSize = 16f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(textColor)
+        })
 
         notificationsSwitch = Switch(this).apply {
-            text = "Enable medication notifications"
+            text = "Activer les rappels de médicaments"
+            textSize = 14f
+            setTextColor(textColor)
             isChecked = true
-            setPadding(0, 24, 0, 24)
+            setPadding(0, dp(12), 0, 0)
         }
 
-        content.addView(notificationsSwitch)
+        notificationCard.addView(notificationsSwitch)
+
+        content.addView(
+            notificationCard,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(16)
+            }
+        )
 
         saveButton = Button(this).apply {
-            text = "Save profile"
+            text = "Enregistrer le profil"
+            textSize = 15f
+            isAllCaps = false
+            setTextColor(Color.WHITE)
+            background = roundedBackground(green, 12)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
         }
 
-        content.addView(saveButton)
+        content.addView(
+            saveButton,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(22)
+            }
+        )
 
-        scrollView.addView(content)
-        root.addView(scrollView)
+        scrollView.addView(
+            content,
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
 
-        setContentView(root)
+        setContentView(scrollView)
     }
-
     private fun showDatePicker() {
         val calendar = Calendar.getInstance()
 
@@ -141,6 +258,11 @@ class PatientProfileActivity : AppCompatActivity() {
             this,
             { _, year, month, day ->
                 calendar.set(year, month, day)
+                calendar.set(Calendar.HOUR_OF_DAY, 12)
+                calendar.set(Calendar.MINUTE, 0)
+                calendar.set(Calendar.SECOND, 0)
+                calendar.set(Calendar.MILLISECOND, 0)
+
                 selectedBirthDate = calendar.timeInMillis
                 birthDateInput.setText(dateFormat.format(calendar.time))
             },
@@ -183,7 +305,7 @@ class PatientProfileActivity : AppCompatActivity() {
         if (selectedBirthDate == 0L) {
             Toast.makeText(
                 this,
-                "Please select your date of birth",
+                "Veuillez sélectionner votre date de naissance",
                 Toast.LENGTH_SHORT
             ).show()
             return
@@ -214,7 +336,7 @@ class PatientProfileActivity : AppCompatActivity() {
                 is AppResult.Success -> {
                     Toast.makeText(
                         this@PatientProfileActivity,
-                        "Profile saved successfully!",
+                        "Profil enregistré avec succès !",
                         Toast.LENGTH_SHORT
                     ).show()
 

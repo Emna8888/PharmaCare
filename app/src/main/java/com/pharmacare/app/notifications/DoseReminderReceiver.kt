@@ -11,15 +11,15 @@ class DoseReminderReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val medicineName =
-            intent.getStringExtra("medicineName") ?: "Your medicine"
+            intent.getStringExtra("medicineName") ?: "Votre médicament"
 
         val doseId =
             intent.getStringExtra("doseId") ?: return
 
         ServiceLocator.notificationHelper.show(
             context = context,
-            title = "Medication reminder",
-            text = "It's time for your scheduled dose of $medicineName",
+            title = "Rappel de médicament",
+            text = "C'est l'heure de prendre votre dose de $medicineName",
             channelId = NotificationChannels.DOSE_REMINDERS,
             notificationId = doseId.hashCode()
         )

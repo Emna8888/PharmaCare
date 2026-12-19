@@ -23,6 +23,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import com.pharmacare.app.common.model.DoseStatus
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /*
  * In-memory fake repositories. Data lives only while the app runs and is reset
@@ -57,7 +60,7 @@ class FakeAuthRepository(private val session: FakeSessionManager) : AuthReposito
         name: String, email: String, password: String, phone: String, role: UserRole
     ): AppResult<User> {
         if (users.any { it.email.equals(email, ignoreCase = true) }) {
-            return AppResult.Failure("This email is already used")
+            return AppResult.Failure("Cette adresse e-mail est déjà utilisée")
         }
         val now = System.currentTimeMillis()
         val user = User(
@@ -71,7 +74,7 @@ class FakeAuthRepository(private val session: FakeSessionManager) : AuthReposito
 
     override suspend fun login(email: String, password: String): AppResult<User> {
         val user = users.firstOrNull { it.email.equals(email, ignoreCase = true) }
-            ?: return AppResult.Failure("No account with this email")
+            ?: return AppResult.Failure("Aucun compte associé à cette adresse e-mail")
         session.setUser(user)
         return AppResult.Success(user)
     }
@@ -94,6 +97,7 @@ class FakePatientRepository : PatientRepository {
 class FakeTreatmentRepository : TreatmentRepository {
     private val treatments = MutableStateFlow(FakeData.treatments)
     private val doses = MutableStateFlow(FakeData.doses)
+    private val doseUpdateMutex = Mutex()
 
     override fun observeTreatments(patientId: String): Flow<List<Treatment>> =
         treatments.map { list -> list.filter { it.patientId == patientId && !it.deleted } }
@@ -129,6 +133,49 @@ class FakeTreatmentRepository : TreatmentRepository {
     }
 
     override suspend fun updateDose(dose: DoseLog): AppResult<Unit> = saveDoses(listOf(dose))
+    override suspend fun markDoseTaken(dose: DoseLog): AppResult<Unit> =
+        doseUpdateMutex.withLock {
+            val currentDose = doses.value.firstOrNull {
+                it.id == dose.id && it.treatmentId == dose.treatmentId && !it.deleted
+            } ?: return@withLock AppResult.Failure("Dose introuvable")
+
+            val currentTreatment = treatments.value.firstOrNull {
+                it.id == dose.treatmentId && !it.deleted
+            } ?: return@withLock AppResult.Failure("Traitement introuvable")
+
+            if (currentDose.status != DoseStatus.PENDING) {
+                return@withLock AppResult.Failure("Cette dose a déjà été traitée")
+            }
+
+            doses.update { list ->
+                list.map {
+                    if (it.id == dose.id && it.treatmentId == dose.treatmentId) {
+                        it.copy(
+                            status = DoseStatus.TAKEN,
+                            takenAt = dose.takenAt,
+                            updatedAt = dose.updatedAt
+                        )
+                    } else {
+                        it
+                    }
+                }
+            }
+
+            treatments.update { list ->
+                list.map {
+                    if (it.id == dose.treatmentId) {
+                        it.copy(
+                            pillsLeft = (currentTreatment.pillsLeft - 1).coerceAtLeast(0),
+                            updatedAt = dose.updatedAt
+                        )
+                    } else {
+                        it
+                    }
+                }
+            }
+
+            AppResult.Success(Unit)
+        }
 }
 
 class FakePharmacyRepository : PharmacyRepository {

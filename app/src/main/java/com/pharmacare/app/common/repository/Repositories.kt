@@ -62,6 +62,7 @@ interface TreatmentRepository {
     fun observeDosesForPatient(patientId: String): Flow<List<DoseLog>>
     suspend fun saveDoses(doses: List<DoseLog>): AppResult<Unit>
     suspend fun updateDose(dose: DoseLog): AppResult<Unit>
+    suspend fun markDoseTaken(dose: DoseLog): AppResult<Unit>
 }
 
 // --------------------------------------------------------------- Amina

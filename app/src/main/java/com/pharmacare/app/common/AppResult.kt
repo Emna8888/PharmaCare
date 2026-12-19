@@ -15,5 +15,5 @@ inline fun <T> safeCall(block: () -> T): AppResult<T> =
     try {
         AppResult.Success(block())
     } catch (e: Exception) {
-        AppResult.Failure(e.message ?: "Unknown error", e)
+        AppResult.Failure(e.message ?: "Erreur inconnue", e)
     }

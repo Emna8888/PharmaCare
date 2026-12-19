@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.pharmacare.app.common.ServiceLocator
 import com.pharmacare.app.common.model.Treatment
+import com.pharmacare.app.common.model.TreatmentStatus
 import kotlinx.coroutines.launch
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
@@ -28,8 +29,34 @@ import android.os.Build
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.pharmacare.app.notifications.DoseReminderScheduler
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.view.View
+import android.view.ViewGroup
 
 class PatientTreatmentsActivity : AppCompatActivity() {
+    private val green = Color.rgb(23, 107, 69)
+    private val backgroundColor = Color.rgb(244, 247, 245)
+    private val textColor = Color.rgb(36, 51, 43)
+    private val mutedColor = Color.rgb(109, 123, 114)
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    private fun roundedBackground(
+        color: Int,
+        radius: Int,
+        strokeColor: Int? = null
+    ): GradientDrawable {
+        return GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
+
+            if (strokeColor != null) {
+                setStroke(dp(1), strokeColor)
+            }
+        }
+    }
     private val notificationPermissionLauncher =
         registerForActivityResult(
             ActivityResultContracts.RequestPermission()
@@ -37,13 +64,13 @@ class PatientTreatmentsActivity : AppCompatActivity() {
             if (isGranted) {
                 Toast.makeText(
                     this,
-                    "Notification permission granted",
+                    "Autorisation des notifications accordée",
                     Toast.LENGTH_SHORT
                 ).show()
             } else {
                 Toast.makeText(
                     this,
-                    "Notifications are disabled",
+                    "Les notifications sont désactivées",
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -100,52 +127,155 @@ class PatientTreatmentsActivity : AppCompatActivity() {
             calendar.get(Calendar.DAY_OF_MONTH)
         ).show()
     }
+
     private fun showAddTreatmentDialog() {
         val medicineInput = android.widget.EditText(this).apply {
-            hint = "Medicine name"
+            hint = "Nom du médicament"
+            textSize = 14f
+            setTextColor(textColor)
+            setHintTextColor(mutedColor)
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            background = roundedBackground(
+                Color.WHITE,
+                12,
+                Color.rgb(224, 233, 227)
+            )
         }
 
         val dosageInput = android.widget.EditText(this).apply {
-            hint = "Dosage (as prescribed)"
+            hint = "Posologie (selon la prescription)"
+            textSize = 14f
+            setTextColor(textColor)
+            setHintTextColor(mutedColor)
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            background = roundedBackground(
+                Color.WHITE,
+                12,
+                Color.rgb(224, 233, 227)
+            )
         }
 
         val frequencyInput = android.widget.EditText(this).apply {
-            hint = "Frequency in hours (as prescribed)"
+            hint = "Fréquence en heures (selon la prescription)"
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            textSize = 14f
+            setTextColor(textColor)
+            setHintTextColor(mutedColor)
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            background = roundedBackground(
+                Color.WHITE,
+                12,
+                Color.rgb(224, 233, 227)
+            )
         }
 
         val durationInput = android.widget.EditText(this).apply {
-            hint = "Duration in days (as prescribed)"
+            hint = "Durée en jours (selon la prescription)"
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            textSize = 14f
+            setTextColor(textColor)
+            setHintTextColor(mutedColor)
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            background = roundedBackground(
+                Color.WHITE,
+                12,
+                Color.rgb(224, 233, 227)
+            )
         }
+
+        val pillsInput = android.widget.EditText(this).apply {
+            hint = "Quantité initiale de comprimés"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            textSize = 14f
+            setTextColor(textColor)
+            setHintTextColor(mutedColor)
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            background = roundedBackground(
+                Color.WHITE,
+                12,
+                Color.rgb(224, 233, 227)
+            )
+        }
+
         var selectedFirstDose: Long? = null
 
         val firstDoseButton = android.widget.Button(this).apply {
-            text = "Select first dose date & time"
+            text = "Choisir la date et l'heure de la première dose"
+            textSize = 13f
+            isAllCaps = false
+            setTextColor(green)
+            background = roundedBackground(
+                Color.rgb(232, 245, 236),
+                12
+            )
+            setPadding(dp(12), dp(12), dp(12), dp(12))
 
             setOnClickListener {
                 showFirstDosePicker { timestamp ->
                     selectedFirstDose = timestamp
-                    text = "First dose: ${dateTimeFormat.format(Date(timestamp))}"
+                    text = "Première dose : ${dateTimeFormat.format(Date(timestamp))}"
                 }
             }
         }
 
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(40, 16, 40, 0)
-            addView(medicineInput)
-            addView(dosageInput)
-            addView(frequencyInput)
-            addView(durationInput)
-            addView(firstDoseButton)
+            setPadding(dp(20), dp(12), dp(20), dp(12))
+
+            val fields = listOf(
+                medicineInput,
+                dosageInput,
+                frequencyInput,
+                durationInput
+            )
+
+            fields.forEach { field ->
+                addView(
+                    field,
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        bottomMargin = dp(12)
+                    }
+                )
+            }
+
+            addView(
+                firstDoseButton,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    bottomMargin = dp(12)
+                }
+            )
+
+            addView(
+                pillsInput,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+
+        val scrollView = android.widget.ScrollView(this).apply {
+            isFillViewport = true
+            addView(
+                layout,
+                android.view.ViewGroup.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
         }
 
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Add Treatment")
-            .setView(layout)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Save", null)
+            .setTitle("Ajouter un traitement")
+            .setView(scrollView)
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Enregistrer", null)
             .create()
             .apply {
                 setOnShowListener {
@@ -155,15 +285,17 @@ class PatientTreatmentsActivity : AppCompatActivity() {
                             val dosage = dosageInput.text.toString().trim()
                             val frequency = frequencyInput.text.toString().toIntOrNull()
                             val duration = durationInput.text.toString().toIntOrNull()
+                            val pills = pillsInput.text.toString().toIntOrNull()
 
                             if (medicine.isBlank() || dosage.isBlank() ||
                                 frequency == null || frequency <= 0 ||
                                 duration == null || duration <= 0 ||
+                                pills == null || pills <= 0 ||
                                 selectedFirstDose == null
                             ) {
                                 Toast.makeText(
                                     this@PatientTreatmentsActivity,
-                                    "Please enter valid treatment details",
+                                    "Veuillez saisir des informations valides sur le traitement",
                                     Toast.LENGTH_SHORT
                                 ).show()
                                 return@setOnClickListener
@@ -174,7 +306,7 @@ class PatientTreatmentsActivity : AppCompatActivity() {
                             if (firstDoseTimestamp == null) {
                                 Toast.makeText(
                                     this@PatientTreatmentsActivity,
-                                    "Please select the first dose date and time",
+                                    "Veuillez sélectionner la date et l'heure de la première dose",
                                     Toast.LENGTH_SHORT
                                 ).show()
                                 return@setOnClickListener
@@ -185,7 +317,8 @@ class PatientTreatmentsActivity : AppCompatActivity() {
                                 dosage,
                                 frequency,
                                 duration,
-                                firstDoseTimestamp
+                                firstDoseTimestamp,
+                                pills
                             )
 
                             dismiss()
@@ -194,6 +327,7 @@ class PatientTreatmentsActivity : AppCompatActivity() {
                 show()
             }
     }
+
     private fun generateDoseSchedule(treatment: Treatment): List<DoseLog> {
         val doses = mutableListOf<DoseLog>()
 
@@ -230,7 +364,8 @@ class PatientTreatmentsActivity : AppCompatActivity() {
         dosage: String,
         frequency: Int,
         duration: Int,
-        firstDoseTimestamp: Long
+        firstDoseTimestamp: Long,
+        pills: Int
     ) {
         val user = ServiceLocator.sessionManager.getCurrentUser() ?: return
 
@@ -242,8 +377,8 @@ class PatientTreatmentsActivity : AppCompatActivity() {
             frequencyHours = frequency,
             startDate = firstDoseTimestamp,
             durationDays = duration,
-            pillsTotal = 0,
-            pillsLeft = 0,
+            pillsTotal = pills,
+            pillsLeft = pills,
             status = com.pharmacare.app.common.model.TreatmentStatus.ACTIVE,
             updatedAt = System.currentTimeMillis(),
             syncStatus = com.pharmacare.app.common.model.SyncStatus.SYNCED
@@ -270,7 +405,7 @@ class PatientTreatmentsActivity : AppCompatActivity() {
 
                             Toast.makeText(
                                 this@PatientTreatmentsActivity,
-                                "Treatment and dose schedule saved successfully!",
+                                "Traitement et calendrier des doses enregistrés avec succès !",
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
@@ -278,7 +413,7 @@ class PatientTreatmentsActivity : AppCompatActivity() {
                         is com.pharmacare.app.common.AppResult.Failure -> {
                             Toast.makeText(
                                 this@PatientTreatmentsActivity,
-                                "Treatment saved, but dose schedule failed: ${doseResult.message}",
+                                "Traitement enregistré, mais échec de l'enregistrement du calendrier des doses : ${doseResult.message}",
                                 Toast.LENGTH_LONG
                             ).show()
                         }
@@ -301,12 +436,25 @@ class PatientTreatmentsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(32, 32, 32, 32)
+        val scrollView = android.widget.ScrollView(this).apply {
+            setBackgroundColor(backgroundColor)
+            isFillViewport = true
         }
 
-        setContentView(container)
+        container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(24), dp(20), dp(32))
+        }
+
+        scrollView.addView(
+            container,
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        setContentView(scrollView)
 
         addTitle()
         observeTreatments()
@@ -315,28 +463,59 @@ class PatientTreatmentsActivity : AppCompatActivity() {
 
     private fun addTitle() {
         val title = TextView(this).apply {
-            text = "My Treatments"
+            text = "Mes traitements"
             textSize = 26f
-            gravity = Gravity.CENTER
-            setPadding(0, 0, 0, 24)
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(textColor)
+            gravity = Gravity.START
         }
 
-        container.addView(title)
+        container.addView(
+            title,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        val subtitle = TextView(this).apply {
+            text = "Suivez vos médicaments et vos prises quotidiennes"
+            textSize = 14f
+            setTextColor(mutedColor)
+            setPadding(0, dp(6), 0, dp(20))
+        }
+
+        container.addView(subtitle)
+
         val addButton = android.widget.Button(this).apply {
-            text = "+ Add Treatment"
+            text = "+  Ajouter un traitement"
+            textSize = 15f
+            setTextColor(Color.WHITE)
+            isAllCaps = false
+            background = roundedBackground(green, 12)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+
             setOnClickListener {
                 showAddTreatmentDialog()
             }
         }
 
-        container.addView(addButton)
+        container.addView(
+            addButton,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(52)
+            ).apply {
+                bottomMargin = dp(24)
+            }
+        )
     }
 
     private fun observeTreatments() {
         val user = ServiceLocator.sessionManager.getCurrentUser()
 
         if (user == null) {
-            Toast.makeText(this, "Please log in again", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Veuillez vous reconnecter", Toast.LENGTH_SHORT).show()
             finish()
             return
         }
@@ -349,6 +528,7 @@ class PatientTreatmentsActivity : AppCompatActivity() {
                 }
         }
     }
+
     private fun displayDoses(treatmentId: String, doseContainer: LinearLayout) {
         doseObserverJobs[treatmentId] = lifecycleScope.launch {
             ServiceLocator.treatmentRepository
@@ -356,8 +536,8 @@ class PatientTreatmentsActivity : AppCompatActivity() {
                 .collect { doses ->
 
                     doseContainer.removeAllViews()
-                    doses
-                        .filter { it.status == DoseStatus.PENDING }
+
+                    doses.filter { it.status == DoseStatus.PENDING }
                         .forEach { dose ->
                             DoseReminderScheduler.schedule(
                                 this@PatientTreatmentsActivity,
@@ -367,125 +547,302 @@ class PatientTreatmentsActivity : AppCompatActivity() {
 
                     if (doses.isEmpty()) {
                         doseContainer.addView(TextView(this@PatientTreatmentsActivity).apply {
-                            text = "No scheduled doses."
-                            textSize = 14f
+                            text = "Aucune dose programmée."
+                            textSize = 13f
+                            setTextColor(mutedColor)
+                            setPadding(dp(8), dp(8), dp(8), dp(8))
                         })
                         return@collect
                     }
 
                     doses.forEach { dose ->
 
-                        val doseView = TextView(this@PatientTreatmentsActivity).apply {
-                            val date = Date(dose.scheduledAt)
-                            val formattedDate = dateTimeFormat.format(date)
-
-                            text = "$formattedDate\nStatus: ${dose.status}"
-                            textSize = 14f
-                            setPadding(12, 12, 12, 12)
+                        val doseCard = LinearLayout(this@PatientTreatmentsActivity).apply {
+                            orientation = LinearLayout.VERTICAL
+                            setPadding(dp(14), dp(14), dp(14), dp(14))
+                            background = roundedBackground(
+                                Color.WHITE,
+                                14,
+                                Color.rgb(224, 233, 227)
+                            )
                         }
 
-                        doseContainer.addView(doseView)
+                        val date = Date(dose.scheduledAt)
+                        val formattedDate = dateTimeFormat.format(date)
+
+                        val doseDate = TextView(this@PatientTreatmentsActivity).apply {
+                            text = formattedDate
+                            textSize = 14f
+                            setTypeface(null, android.graphics.Typeface.BOLD)
+                            setTextColor(textColor)
+                        }
+
+                        doseCard.addView(doseDate)
+
+                        val statusText = when (dose.status) {
+                            DoseStatus.PENDING -> "En attente"
+                            DoseStatus.TAKEN -> "Prise"
+                            DoseStatus.SKIPPED -> "Ignorée"
+                            DoseStatus.MISSED -> "Manquée"
+                        }
+
+                        val statusColor = when (dose.status) {
+                            DoseStatus.PENDING -> Color.rgb(154, 87, 0)
+                            DoseStatus.TAKEN -> green
+                            DoseStatus.SKIPPED -> Color.rgb(97, 97, 97)
+                            DoseStatus.MISSED -> Color.rgb(179, 38, 30)
+                        }
+
+                        val statusBackground = when (dose.status) {
+                            DoseStatus.PENDING -> Color.rgb(255, 243, 224)
+                            DoseStatus.TAKEN -> Color.rgb(232, 245, 236)
+                            DoseStatus.SKIPPED -> Color.rgb(238, 238, 238)
+                            DoseStatus.MISSED -> Color.rgb(252, 232, 230)
+                        }
+
+                        val statusBadge = TextView(this@PatientTreatmentsActivity).apply {
+                            text = "Statut : $statusText"
+                            textSize = 12f
+                            setTypeface(null, android.graphics.Typeface.BOLD)
+                            setTextColor(statusColor)
+                            setPadding(dp(9), dp(6), dp(9), dp(6))
+                            background = roundedBackground(statusBackground, 20)
+                        }
+
+                        doseCard.addView(
+                            statusBadge,
+                            LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT
+                            ).apply {
+                                topMargin = dp(8)
+                            }
+                        )
 
                         if (dose.status == DoseStatus.PENDING) {
                             val takenButton = android.widget.Button(
                                 this@PatientTreatmentsActivity
                             ).apply {
-                                text = "Mark as taken"
+                                text = "Marquer comme prise"
+                                textSize = 13f
+                                isAllCaps = false
+                                setTextColor(Color.WHITE)
+                                background = roundedBackground(green, 10)
+                                setPadding(dp(12), dp(8), dp(12), dp(8))
+                            }
 
-                                setOnClickListener {
-                                    lifecycleScope.launch {
-                                        val updatedDose = dose.copy(
-                                            status = DoseStatus.TAKEN,
-                                            takenAt = System.currentTimeMillis(),
-                                            updatedAt = System.currentTimeMillis()
-                                        )
+                            takenButton.setOnClickListener {
+                                takenButton.isEnabled = false
 
-                                        when (
-                                            val result = ServiceLocator.treatmentRepository
-                                                .updateDose(updatedDose)
-                                        ) {
-                                            is AppResult.Success -> {
-                                                DoseReminderScheduler.cancel(
-                                                    this@PatientTreatmentsActivity,
-                                                    dose
-                                                )
-                                                Toast.makeText(
-                                                    this@PatientTreatmentsActivity,
-                                                    "Dose marked as taken",
-                                                    Toast.LENGTH_SHORT
-                                                ).show()
-                                            }
+                                lifecycleScope.launch {
+                                    val currentTime = System.currentTimeMillis()
 
-                                            is AppResult.Failure -> {
-                                                Toast.makeText(
-                                                    this@PatientTreatmentsActivity,
-                                                    "Could not update dose: ${result.message}",
-                                                    Toast.LENGTH_LONG
-                                                ).show()
-                                            }
+                                    val updatedDose = dose.copy(
+                                        status = DoseStatus.TAKEN,
+                                        takenAt = currentTime,
+                                        updatedAt = currentTime
+                                    )
+
+                                    when (
+                                        val result = ServiceLocator.treatmentRepository
+                                            .markDoseTaken(updatedDose)
+                                    ) {
+                                        is AppResult.Success -> {
+                                            Toast.makeText(
+                                                this@PatientTreatmentsActivity,
+                                                "Dose marquée comme prise",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+
+                                            DoseReminderScheduler.cancel(
+                                                this@PatientTreatmentsActivity,
+                                                dose
+                                            )
+                                        }
+
+                                        is AppResult.Failure -> {
+                                            takenButton.isEnabled = true
+
+                                            Toast.makeText(
+                                                this@PatientTreatmentsActivity,
+                                                "Impossible de mettre à jour la dose : ${result.message}",
+                                                Toast.LENGTH_LONG
+                                            ).show()
                                         }
                                     }
                                 }
                             }
 
-                            doseContainer.addView(takenButton)
+                            doseCard.addView(
+                                takenButton,
+                                LinearLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    dp(46)
+                                ).apply {
+                                    topMargin = dp(12)
+                                }
+                            )
                         }
+
+                        doseContainer.addView(
+                            doseCard,
+                            LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT
+                            ).apply {
+                                bottomMargin = dp(8)
+                            }
+                        )
                     }
                 }
         }
     }
-
     private fun displayTreatments(treatments: List<Treatment>) {
 
-        // Cancel previous dose observers before rebuilding the list
         doseObserverJobs.values.forEach { it.cancel() }
         doseObserverJobs.clear()
 
-        // Keep the title and refresh only the treatment list
-        while (container.childCount > 2) {
+        while (container.childCount > 3) {
             container.removeViewAt(2)
         }
 
         if (treatments.isEmpty()) {
-            val emptyMessage = TextView(this).apply {
-                text = "You don't have any treatments yet."
-                textSize = 16f
+            val emptyCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(0, 32, 0, 32)
+                setPadding(dp(24), dp(32), dp(24), dp(32))
+                background = roundedBackground(Color.WHITE, 18)
             }
 
-            container.addView(emptyMessage)
+            emptyCard.addView(TextView(this).apply {
+                text = "Aucun traitement pour le moment"
+                textSize = 17f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(textColor)
+                gravity = Gravity.CENTER
+            })
+
+            emptyCard.addView(TextView(this).apply {
+                text = "Ajoutez un traitement pour commencer votre suivi"
+                textSize = 13f
+                setTextColor(mutedColor)
+                gravity = Gravity.CENTER
+                setPadding(0, dp(8), 0, 0)
+            })
+
+            container.addView(emptyCard)
             return
         }
 
         treatments.forEach { treatment ->
 
-            val treatmentView = TextView(this).apply {
-                text = """
-                ${treatment.medicineName}
-
-                Dosage: ${treatment.dosage}
-                Frequency: Every ${treatment.frequencyHours} hours
-                Duration: ${treatment.durationDays} days
-                Pills remaining: ${treatment.pillsLeft}
-                Status: ${treatment.status}
-            """.trimIndent()
-
-                textSize = 16f
-                setPadding(16, 20, 16, 20)
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(18), dp(18), dp(18), dp(18))
+                background = roundedBackground(
+                    Color.WHITE,
+                    18,
+                    Color.rgb(224, 233, 227)
+                )
+                elevation = dp(2).toFloat()
             }
 
-            container.addView(treatmentView)
+            val medicineTitle = TextView(this).apply {
+                text = treatment.medicineName
+                textSize = 19f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(textColor)
+            }
 
-            // Container for this treatment's scheduled doses
+            card.addView(medicineTitle)
+
+            val statusText = when (treatment.status) {
+                TreatmentStatus.ACTIVE -> "En cours"
+                TreatmentStatus.COMPLETED -> "Terminé"
+                TreatmentStatus.CANCELLED -> "Annulé"
+            }
+
+            val statusColor = when (treatment.status) {
+                TreatmentStatus.ACTIVE -> green
+                TreatmentStatus.COMPLETED -> Color.rgb(0, 105, 92)
+                TreatmentStatus.CANCELLED -> Color.rgb(179, 38, 30)
+            }
+
+            val statusBadge = TextView(this).apply {
+                text = statusText
+                textSize = 12f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(statusColor)
+                setPadding(dp(10), dp(6), dp(10), dp(6))
+                background = roundedBackground(
+                    when (treatment.status) {
+                        TreatmentStatus.ACTIVE -> Color.rgb(232, 245, 236)
+                        TreatmentStatus.COMPLETED -> Color.rgb(224, 242, 241)
+                        TreatmentStatus.CANCELLED -> Color.rgb(252, 232, 230)
+                    },
+                    20
+                )
+            }
+
+            card.addView(
+                statusBadge,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = dp(10)
+                    bottomMargin = dp(16)
+                }
+            )
+
+            val details = listOf(
+                "Posologie" to treatment.dosage,
+                "Fréquence" to "Toutes les ${treatment.frequencyHours} heures",
+                "Durée" to "${treatment.durationDays} jours",
+                "Comprimés restants" to "${treatment.pillsLeft}"
+            )
+
+            details.forEach { (label, value) ->
+                val detailRow = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dp(5), 0, dp(5))
+                }
+
+                detailRow.addView(TextView(this).apply {
+                    text = label
+                    textSize = 13f
+                    setTextColor(mutedColor)
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+
+                detailRow.addView(TextView(this).apply {
+                    text = value
+                    textSize = 13f
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    setTextColor(textColor)
+                    gravity = Gravity.END
+                })
+
+                card.addView(detailRow)
+            }
+
+            container.addView(
+                card,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    bottomMargin = dp(12)
+                }
+            )
+
             val doseContainer = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(32, 0, 16, 16)
+                setPadding(dp(8), dp(4), dp(8), dp(16))
             }
 
             container.addView(doseContainer)
 
-            // Observe and display the doses
             displayDoses(treatment.id, doseContainer)
         }
     }

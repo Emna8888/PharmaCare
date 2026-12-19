@@ -46,7 +46,7 @@ class FirebasePatientRepository(
             AppResult.Success(Unit)
         } catch (e: Exception) {
             AppResult.Failure(
-                e.localizedMessage ?: "Could not save patient profile",
+                e.localizedMessage ?: "Impossible d'enregistrer le profil patient",
                 e
             )
         }

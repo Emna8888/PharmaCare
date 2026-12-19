@@ -15,6 +15,7 @@ import com.pharmacare.app.R
 import com.pharmacare.app.common.AppResult
 import com.pharmacare.app.common.ServiceLocator
 import com.pharmacare.app.common.model.UserRole
+import com.pharmacare.app.common.model.Pharmacy
 import kotlinx.coroutines.launch
 
 /** Create an account as a Patient or a Pharmacist. Owner: Emna. */
@@ -90,11 +91,43 @@ class RegisterActivity : AppCompatActivity() {
             setLoading(false)
             when (result) {
                 is AppResult.Success -> {
+                    val user = result.data
+
+                    if (user.role == UserRole.PHARMACIST) {
+                        val existingPharmacy = ServiceLocator.pharmacyRepository
+                            .getById(user.uid)
+
+                        if (existingPharmacy == null) {
+                            val pharmacy = Pharmacy(
+                                id = user.uid,
+                                name = user.name,
+                                phone = user.phone,
+                                updatedAt = System.currentTimeMillis()
+                            )
+
+                            when (val pharmacyResult =
+                                ServiceLocator.pharmacyRepository.save(pharmacy)
+                            ) {
+                                is AppResult.Success -> Unit
+
+                                is AppResult.Failure -> {
+                                    Toast.makeText(
+                                        this@RegisterActivity,
+                                        "Compte créé, mais la pharmacie n'a pas pu être initialisée : ${pharmacyResult.message}",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                    return@launch
+                                }
+                            }
+                        }
+                    }
+
                     Toast.makeText(
                         this@RegisterActivity,
-                        getString(R.string.auth_welcome, result.data.name),
+                        getString(R.string.auth_welcome, user.name),
                         Toast.LENGTH_SHORT
                     ).show()
+
                     openMainScreen()
                     finish()
                 }

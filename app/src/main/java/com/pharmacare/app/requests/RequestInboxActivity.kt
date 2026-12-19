@@ -25,10 +25,17 @@ import java.util.Date
 import java.util.Locale
 import android.graphics.BitmapFactory
 import android.widget.ImageView
+import com.pharmacare.app.common.model.RequestType
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 class RequestInboxActivity : AppCompatActivity() {
 
     private lateinit var requestContainer: LinearLayout
     private lateinit var emptyMessage: TextView
+    private val countdownJobs = mutableMapOf<String, Job>()
+    private var selectedFilter = "Toutes"
+    private lateinit var filterContainer: LinearLayout
+    private var latestRequests: List<PharmacyRequest> = emptyList()
 
     private val green = "#176B45"
     private val backgroundColor = "#F4F7F5"
@@ -107,6 +114,7 @@ class RequestInboxActivity : AppCompatActivity() {
 
         root.addView(title)
         root.addView(subtitle)
+        root.addView(createFilterBar())
         root.addView(emptyMessage)
 
         root.addView(
@@ -120,13 +128,129 @@ class RequestInboxActivity : AppCompatActivity() {
 
         setContentView(root)
     }
+    private fun createFilterBar(): LinearLayout {
+        filterContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(12))
+        }
+
+        val filters = listOf(
+            "Toutes",
+            "Nouvelles",
+            "En préparation",
+            "Prêtes",
+            "Terminées"
+        )
+
+        filters.forEach { filter ->
+            val button = Button(this).apply {
+                text = filter
+                textSize = 11f
+                isAllCaps = false
+                setPadding(dp(6), dp(4), dp(6), dp(4))
+
+                setTextColor(
+                    Color.parseColor(
+                        if (selectedFilter == filter) "#FFFFFF" else green
+                    )
+                )
+
+                background = roundedBackground(
+                    if (selectedFilter == filter) green else "#E8F5EC",
+                    10
+                )
+
+                setOnClickListener {
+                    selectedFilter = filter
+                    refreshFilterButtons()
+                    observeRequestsRefresh()
+                }
+            }
+
+            filterContainer.addView(
+                button,
+                LinearLayout.LayoutParams(
+                    0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    1f
+                ).apply {
+                    marginEnd = dp(3)
+                }
+            )
+        }
+
+        return filterContainer
+    }
+    private fun refreshFilterButtons() {
+        for (i in 0 until filterContainer.childCount) {
+            val button = filterContainer.getChildAt(i) as Button
+            val isSelected = button.text.toString() == selectedFilter
+
+            button.setTextColor(
+                Color.parseColor(if (isSelected) "#FFFFFF" else green)
+            )
+
+            button.background = roundedBackground(
+                if (isSelected) green else "#E8F5EC",
+                10
+            )
+        }
+    }
+
+    private fun observeRequestsRefresh() {
+        countdownJobs.values.forEach { it.cancel() }
+        countdownJobs.clear()
+        requestContainer.removeAllViews()
+
+        val filteredRequests = when (selectedFilter) {
+            "Nouvelles" -> latestRequests.filter {
+                it.status == RequestStatus.SENT
+            }
+
+            "En préparation" -> latestRequests.filter {
+                it.status == RequestStatus.PREPARING
+            }
+
+            "Prêtes" -> latestRequests.filter {
+                it.status == RequestStatus.READY
+            }
+
+            "Terminées" -> latestRequests.filter {
+                it.status in setOf(
+                    RequestStatus.PICKED_UP,
+                    RequestStatus.EXPIRED,
+                    RequestStatus.CANCELLED
+                )
+            }
+
+            else -> latestRequests
+        }
+
+        if (filteredRequests.isEmpty()) {
+            emptyMessage.text = "Aucune demande dans cette catégorie."
+            return
+        }
+
+        emptyMessage.text = "${filteredRequests.size} demande(s) affichée(s)"
+
+        filteredRequests.forEach { request ->
+            addRequestCard(request)
+        }
+    }
 
     private fun observeRequests() {
         lifecycleScope.launch {
             try {
+                val pharmacist = ServiceLocator.sessionManager.getCurrentUser()
+
+                if (pharmacist == null) {
+                    emptyMessage.text = "Session introuvable."
+                    return@launch
+                }
+
                 val pharmacy = ServiceLocator.pharmacyRepository
-                    .getAll()
-                    .firstOrNull()
+                    .getById(pharmacist.uid)
 
                 if (pharmacy == null) {
                     requestContainer.removeAllViews()
@@ -138,23 +262,15 @@ class RequestInboxActivity : AppCompatActivity() {
                     .observeForPharmacy(pharmacy.id)
                     .collectLatest { requests ->
 
+                        countdownJobs.values.forEach { it.cancel() }
+                        countdownJobs.clear()
                         requestContainer.removeAllViews()
 
-                        val visibleRequests = requests
+                        latestRequests = requests
                             .filterNot { it.deleted }
                             .sortedByDescending { it.createdAt }
 
-                        if (visibleRequests.isEmpty()) {
-                            emptyMessage.text = "Aucune demande reçue."
-                            return@collectLatest
-                        }
-
-                        emptyMessage.text =
-                            "${visibleRequests.size} demande(s) reçue(s)"
-
-                        visibleRequests.forEach { request ->
-                            addRequestCard(request)
-                        }
+                        observeRequestsRefresh()
                     }
             } catch (e: Exception) {
                 emptyMessage.text = "Impossible de charger les demandes."
@@ -209,6 +325,7 @@ class RequestInboxActivity : AppCompatActivity() {
                 bottomMargin = dp(12)
             }
         )
+        addReservationCountdown(card, request)
 
         if (request.items.isNotEmpty()) {
             val itemsTitle = TextView(this).apply {
@@ -405,6 +522,61 @@ class RequestInboxActivity : AppCompatActivity() {
                 bottomMargin = dp(16)
             }
         )
+    }
+    private fun addReservationCountdown(
+        card: LinearLayout,
+        request: PharmacyRequest
+    ) {
+        if (request.type != RequestType.RESERVATION ||
+            request.holdUntil <= 0L
+        ) return
+
+        if (request.status !in setOf(
+                RequestStatus.SENT,
+                RequestStatus.PREPARING,
+                RequestStatus.READY
+            )
+        ) return
+
+        val countdownText = TextView(this).apply {
+            textSize = 14f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#9A5700"))
+            setPadding(0, dp(4), 0, dp(12))
+        }
+
+        card.addView(countdownText)
+
+        countdownJobs.remove(request.id)?.cancel()
+
+        countdownJobs[request.id] = lifecycleScope.launch {
+            while (true) {
+                val remaining = ReservationRules.remainingMillis(request)
+
+                if (remaining <= 0L) {
+                    countdownText.text = "Délai de réservation écoulé"
+                    countdownText.setTextColor(
+                        Color.parseColor("#B3261E")
+                    )
+                    break
+                }
+
+                val totalMinutes = remaining / 60_000L
+                val days = totalMinutes / (24 * 60)
+                val hours = (totalMinutes % (24 * 60)) / 60
+                val minutes = totalMinutes % 60
+
+                countdownText.text = when {
+                    days > 0 -> "⏳ Temps restant : ${days}j ${hours}h"
+                    hours > 0 -> "⏳ Temps restant : ${hours}h ${minutes}min"
+                    else -> "⏳ Temps restant : ${minutes}min"
+                }
+
+                delay(60_000L)
+            }
+
+            countdownJobs.remove(request.id)
+        }
     }
 
     private fun addInfo(

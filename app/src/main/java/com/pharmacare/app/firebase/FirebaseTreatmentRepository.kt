@@ -9,35 +9,61 @@ import com.pharmacare.app.common.repository.TreatmentRepository
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.tasks.await
+import com.pharmacare.app.common.model.DoseStatus
 
 class FirebaseTreatmentRepository(
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) : TreatmentRepository {
 
     private val treatmentsCollection = db.collection("treatments")
-
     // Observe all treatments belonging to a patient
-    override fun observeTreatments(patientId: String): Flow<List<Treatment>> =
-        callbackFlow {
-            val listener = treatmentsCollection
-                .whereEqualTo("patientId", patientId)
-                .addSnapshotListener { snapshot, error ->
+    override fun observeTreatments(
+        patientId: String
+    ): Flow<List<Treatment>> = callbackFlow {
 
-                    if (error != null) {
-                        close(error)
-                        return@addSnapshotListener
-                    }
+        val listener = treatmentsCollection
+            .whereEqualTo("patientId", patientId)
+            .addSnapshotListener { snapshot, error ->
 
-                    val treatments = snapshot?.documents?.mapNotNull { document ->
-                        document.toObject(Treatment::class.java)
-                            ?.copy(id = document.id)
-                    } ?: emptyList()
-
-                    trySend(treatments.filter { !it.deleted })
+                if (error != null) {
+                    close(error)
+                    return@addSnapshotListener
                 }
 
-            awaitClose { listener.remove() }
+                val treatments = snapshot?.documents?.mapNotNull { document ->
+                    document.toObject(Treatment::class.java)
+                        ?.copy(id = document.id)
+                } ?: emptyList()
+
+                trySend(treatments.filter { !it.deleted })
+            }
+
+        awaitClose { listener.remove() }
+    }
+
+    // Observe all treatments belonging to a patient
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeDosesForPatient(
+        patientId: String
+    ): Flow<List<DoseLog>> =
+        observeTreatments(patientId).flatMapLatest { treatments ->
+            if (treatments.isEmpty()) {
+                flowOf(emptyList())
+            } else {
+                combine(treatments.map { treatment ->
+                    observeDoses(treatment.id)
+                }) { doseLists ->
+                    doseLists
+                        .flatMap { it }
+                        .filter { it.patientId == patientId }
+                        .sortedBy { it.scheduledAt }
+                }
+            }
         }
 
     // Retrieve one treatment
@@ -64,7 +90,7 @@ class FirebaseTreatmentRepository(
         return try {
             if (treatment.id.isBlank()) {
                 return AppResult.Failure(
-                    "Treatment ID cannot be empty"
+                    "L'identifiant du traitement ne peut pas être vide"
                 )
             }
 
@@ -77,7 +103,7 @@ class FirebaseTreatmentRepository(
 
         } catch (e: Exception) {
             AppResult.Failure(
-                e.localizedMessage ?: "Could not save treatment",
+                e.localizedMessage ?: "Impossible d'enregistrer le traitement",
                 e
             )
         }
@@ -93,8 +119,9 @@ class FirebaseTreatmentRepository(
                 .update("deleted", true)
                 .await()
 
-            val doseDocuments = db.collectionGroup("doses")
-                .whereEqualTo("treatmentId", id)
+            val doseDocuments = treatmentsCollection
+                .document(id)
+                .collection("doses")
                 .get()
                 .await()
 
@@ -110,7 +137,7 @@ class FirebaseTreatmentRepository(
 
         } catch (e: Exception) {
             AppResult.Failure(
-                e.localizedMessage ?: "Could not delete treatment",
+                e.localizedMessage ?: "Impossible de supprimer le traitement",
                 e
             )
         }
@@ -145,33 +172,6 @@ class FirebaseTreatmentRepository(
         awaitClose { listener.remove() }
     }
 
-    // Observe all doses belonging to a patient
-    override fun observeDosesForPatient(
-        patientId: String
-    ): Flow<List<DoseLog>> = callbackFlow {
-
-        val listener = db.collectionGroup("doses")
-            .whereEqualTo("patientId", patientId)
-            .addSnapshotListener { snapshot, error ->
-
-                if (error != null) {
-                    close(error)
-                    return@addSnapshotListener
-                }
-
-                val doses = snapshot?.documents?.mapNotNull { document ->
-                    document.toObject(DoseLog::class.java)
-                        ?.copy(id = document.id)
-                } ?: emptyList()
-
-                trySend(
-                    doses.filter { !it.deleted }
-                        .sortedBy { it.scheduledAt }
-                )
-            }
-
-        awaitClose { listener.remove() }
-    }
 
     // Save multiple dose logs using a Firestore batch
     override suspend fun saveDoses(
@@ -184,7 +184,7 @@ class FirebaseTreatmentRepository(
 
                 if (dose.id.isBlank() || dose.treatmentId.isBlank()) {
                     return AppResult.Failure(
-                        "Dose ID and treatment ID cannot be empty"
+                        "Les identifiants de la dose et du traitement ne peuvent pas être vides"
                     )
                 }
 
@@ -202,7 +202,7 @@ class FirebaseTreatmentRepository(
 
         } catch (e: Exception) {
             AppResult.Failure(
-                e.localizedMessage ?: "Could not save doses",
+                e.localizedMessage ?: "Impossible d'enregistrer les doses",
                 e
             )
         }
@@ -213,5 +213,68 @@ class FirebaseTreatmentRepository(
         dose: DoseLog
     ): AppResult<Unit> {
         return saveDoses(listOf(dose))
+    }
+    // Atomically mark a dose as taken and decrement remaining pills
+    override suspend fun markDoseTaken(
+        dose: DoseLog
+    ): AppResult<Unit> {
+        return try {
+            if (dose.id.isBlank() || dose.treatmentId.isBlank()) {
+                return AppResult.Failure("Les identifiants de la dose et du traitement ne peuvent pas être vides")
+            }
+
+            val treatmentRef = treatmentsCollection.document(dose.treatmentId)
+            val doseRef = treatmentRef
+                .collection("doses")
+                .document(dose.id)
+
+            db.runTransaction { transaction ->
+
+                val doseSnapshot = transaction.get(doseRef)
+                val treatmentSnapshot = transaction.get(treatmentRef)
+
+                if (!doseSnapshot.exists() || !treatmentSnapshot.exists()) {
+                    throw IllegalStateException("Dose ou traitement introuvable")
+                }
+
+                val currentDose = doseSnapshot.toObject(DoseLog::class.java)
+                    ?: throw IllegalStateException("Impossible de lire la dose")
+
+                val currentTreatment = treatmentSnapshot.toObject(Treatment::class.java)
+                    ?: throw IllegalStateException("Impossible de lire le traitement")
+
+                if (currentDose.deleted || currentTreatment.deleted) {
+                    throw IllegalStateException("La dose ou le traitement a été supprimé")
+                }
+
+                if (currentDose.status != DoseStatus.PENDING) {
+                    throw IllegalStateException("Cette dose a déjà été traitée")
+                }
+
+                val updatedDose = currentDose.copy(
+                    status = DoseStatus.TAKEN,
+                    takenAt = dose.takenAt,
+                    updatedAt = dose.updatedAt
+                )
+
+                val updatedTreatment = currentTreatment.copy(
+                    pillsLeft = (currentTreatment.pillsLeft - 1).coerceAtLeast(0),
+                    updatedAt = dose.updatedAt
+                )
+
+                transaction.set(doseRef, updatedDose)
+                transaction.set(treatmentRef, updatedTreatment)
+
+                null
+            }.await()
+
+            AppResult.Success(Unit)
+
+        } catch (e: Exception) {
+            AppResult.Failure(
+                e.localizedMessage ?: "Impossible de marquer la dose comme prise",
+                e
+            )
+        }
     }
 }

@@ -10,7 +10,7 @@
     <string name="auth_phone">Numéro de téléphone</string>
     <string name="auth_login">Se connecter</string>
     <string name="auth_register">Créer le compte</string>
-    <string name="auth_no_account">Pas encore de compte ? S\'inscrire</string>
+    <string name="auth_no_account">Pas encore de compte ? Créer un compte</string>
     <string name="auth_have_account">Déjà un compte ? Se connecter</string>
     <string name="auth_forgot">Mot de passe oublié ?</string>
     <string name="auth_i_am">Je suis…</string>

@@ -70,8 +70,8 @@ class AndroidNotificationHelper : NotificationHelper {
     private fun createChannel(context: Context, channelId: String) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val name = when (channelId) {
-                NotificationChannels.DOSE_REMINDERS -> "Dose reminders"
-                else -> "Request updates"
+                NotificationChannels.DOSE_REMINDERS -> "Rappels de médicaments"
+                else -> "Mises à jour des demandes"
             }
 
             val channel = NotificationChannel(
@@ -79,7 +79,7 @@ class AndroidNotificationHelper : NotificationHelper {
                 name,
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "PharmaCare notifications"
+                description = "Notifications PharmaCare"
             }
 
             val manager = context.getSystemService(

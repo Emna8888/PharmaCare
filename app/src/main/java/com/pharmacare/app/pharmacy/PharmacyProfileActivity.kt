@@ -34,10 +34,10 @@ class PharmacyProfileActivity : AppCompatActivity() {
 
     private var currentPharmacy: Pharmacy? = null
 
-    private val green = Color.rgb(30, 125, 80)
-    private val darkText = Color.rgb(35, 55, 45)
-    private val secondaryText = Color.rgb(110, 125, 116)
-    private val screenBackground = Color.rgb(244, 248, 245)
+    private val green = Color.rgb(23, 107, 69)
+    private val darkText = Color.rgb(36, 51, 43)
+    private val secondaryText = Color.rgb(109, 123, 114)
+    private val screenBackground = Color.rgb(244, 247, 245)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -85,7 +85,12 @@ class PharmacyProfileActivity : AppCompatActivity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(20), dp(18), dp(20))
-            background = roundedBackground(Color.WHITE, 20)
+            background = roundedBackground(
+                Color.WHITE,
+                18,
+                Color.rgb(224, 233, 227)
+            )
+            elevation = dp(2).toFloat()
         }
 
         val sectionTitle = TextView(this).apply {
@@ -172,7 +177,7 @@ class PharmacyProfileActivity : AppCompatActivity() {
             textSize = 15f
             isAllCaps = false
             setTextColor(Color.WHITE)
-            background = roundedBackground(green, 14)
+            background = roundedBackground(green, 12)
             setPadding(dp(12), dp(8), dp(12), dp(8))
             setOnClickListener { savePharmacy() }
         }
@@ -239,9 +244,9 @@ class PharmacyProfileActivity : AppCompatActivity() {
             setSingleLine(false)
             setPadding(dp(14), dp(12), dp(14), dp(12))
             background = roundedBackground(
-                Color.rgb(249, 251, 249),
+                Color.WHITE,
                 12,
-                Color.rgb(220, 230, 223)
+                Color.rgb(224, 233, 227)
             )
         }
     }
@@ -249,9 +254,19 @@ class PharmacyProfileActivity : AppCompatActivity() {
     private fun loadPharmacy() {
         lifecycleScope.launch {
             try {
+                val pharmacist = ServiceLocator.sessionManager.getCurrentUser()
+
+                if (pharmacist == null) {
+                    Toast.makeText(
+                        this@PharmacyProfileActivity,
+                        "Session introuvable.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@launch
+                }
+
                 val pharmacy = ServiceLocator.pharmacyRepository
-                    .getAll()
-                    .firstOrNull()
+                    .getById(pharmacist.uid)
 
                 if (pharmacy == null) {
                     Toast.makeText(

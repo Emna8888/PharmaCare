@@ -167,9 +167,17 @@ class StockActivity : AppCompatActivity() {
 
     private fun observeMedicines() {
         lifecycleScope.launch {
+            val pharmacist = ServiceLocator.sessionManager.getCurrentUser()
+
+            if (pharmacist == null) {
+                currentPharmacyName = null
+                allMedicines = emptyList()
+                renderEmptyMessage("Session introuvable.")
+                return@launch
+            }
+
             val pharmacy = ServiceLocator.pharmacyRepository
-                .getAll()
-                .firstOrNull()
+                .getById(pharmacist.uid)
 
             if (pharmacy == null) {
                 currentPharmacyName = null
@@ -188,7 +196,6 @@ class StockActivity : AppCompatActivity() {
                 }
         }
     }
-
     private fun renderMedicines() {
         container.removeAllViews()
 
@@ -557,9 +564,19 @@ class StockActivity : AppCompatActivity() {
                     }
 
                     lifecycleScope.launch {
+                        val pharmacist = ServiceLocator.sessionManager.getCurrentUser()
+
+                        if (pharmacist == null) {
+                            Toast.makeText(
+                                this@StockActivity,
+                                "Session introuvable.",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            return@launch
+                        }
+
                         val pharmacy = ServiceLocator.pharmacyRepository
-                            .getAll()
-                            .firstOrNull()
+                            .getById(pharmacist.uid)
 
                         if (pharmacy == null) {
                             Toast.makeText(

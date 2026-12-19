@@ -23,18 +23,22 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import android.app.Activity
 import android.content.Intent
+import android.view.Gravity
 
 class PatientRequestsActivity : AppCompatActivity() {
 
-    private val green = Color.rgb(20, 125, 85)
-    private val dark = Color.rgb(35, 48, 42)
-    private val muted = Color.rgb(112, 128, 119)
+    private val green = Color.rgb(23, 107, 69)
+    private val backgroundColor = Color.rgb(244, 247, 245)
+    private val dark = Color.rgb(36, 51, 43)
+    private val muted = Color.rgb(109, 123, 114)
 
     private lateinit var root: LinearLayout
     private lateinit var pharmacySpinner: Spinner
     private lateinit var typeSpinner: Spinner
     private lateinit var medicineSpinner: Spinner
     private lateinit var quantityInput: EditText
+    private lateinit var medicineLabel: TextView
+    private lateinit var quantityLabel: TextView
     private lateinit var noteInput: EditText
     private lateinit var photoButton: Button
     private lateinit var sendButton: Button
@@ -67,7 +71,7 @@ class PatientRequestsActivity : AppCompatActivity() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(20.dp(), 20.dp(), 20.dp(), 24.dp())
-            setBackgroundColor(Color.rgb(245, 248, 246))
+            setBackgroundColor(backgroundColor)
         }
 
         val scroll = ScrollView(this).apply {
@@ -84,54 +88,111 @@ class PatientRequestsActivity : AppCompatActivity() {
             muted
         )
 
-        addText("Pharmacie", 16f, true, dark)
-        pharmacySpinner = Spinner(this)
-        root.addView(pharmacySpinner, matchWrap())
+        val formCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(18.dp(), 18.dp(), 18.dp(), 18.dp())
+            background = rounded(Color.WHITE, 18)
+            elevation = 2.dp().toFloat()
+        }
 
-        addText("Type de demande", 16f, true, dark)
+        fun addFormLabel(value: String): TextView {
+            val label = TextView(this).apply {
+                text = value
+                textSize = 14f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(dark)
+                setPadding(0, 12.dp(), 0, 8.dp())
+            }
+
+            formCard.addView(label)
+            return label
+        }
+
+        fun addFormField(field: View) {
+            formCard.addView(
+                field,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+
+        addFormLabel("Pharmacie")
+        pharmacySpinner = Spinner(this)
+        addFormField(pharmacySpinner)
+
+        addFormLabel("Type de demande")
         typeSpinner = Spinner(this)
         typeSpinner.adapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_dropdown_item,
             listOf("Réservation de médicaments", "Envoyer une ordonnance")
         )
-        root.addView(typeSpinner, matchWrap())
+        addFormField(typeSpinner)
 
-        addText("Médicament", 16f, true, dark)
+        medicineLabel = addFormLabel("Médicament")
         medicineSpinner = Spinner(this)
-        root.addView(medicineSpinner, matchWrap())
+        addFormField(medicineSpinner)
 
-        addText("Quantité", 16f, true, dark)
+        quantityLabel = addFormLabel("Quantité")
         quantityInput = EditText(this).apply {
             hint = "Ex. : 2"
+            textSize = 14f
+            setTextColor(dark)
+            setHintTextColor(muted)
+            setPadding(14.dp(), 12.dp(), 14.dp(), 12.dp())
+            background = rounded(Color.WHITE, 12)
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
         }
-        root.addView(quantityInput, matchWrap())
+        addFormField(quantityInput)
 
-        addText("Note (facultatif)", 16f, true, dark)
+        addFormLabel("Note (facultatif)")
         noteInput = EditText(this).apply {
             hint = "Informations complémentaires"
+            textSize = 14f
+            setTextColor(dark)
+            setHintTextColor(muted)
             minLines = 2
             gravity = android.view.Gravity.TOP
+            setPadding(14.dp(), 12.dp(), 14.dp(), 12.dp())
+            background = rounded(Color.WHITE, 12)
         }
-        root.addView(noteInput, matchWrap())
+        addFormField(noteInput)
 
         photoButton = Button(this).apply {
             text = "Choisir une photo d'ordonnance"
+            textSize = 13f
+            isAllCaps = false
+            setTextColor(green)
+            background = rounded(Color.rgb(232, 245, 236), 12)
             setOnClickListener { photoPicker.launch("image/*") }
         }
-        root.addView(photoButton, matchWrap())
+        addFormField(photoButton)
 
         sendButton = Button(this).apply {
             text = "Envoyer la demande"
+            textSize = 15f
+            isAllCaps = false
             setTextColor(Color.WHITE)
             background = rounded(green, 12)
             setOnClickListener { submitRequest() }
         }
-        root.addView(sendButton, matchWrap().apply {
-            topMargin = 12.dp()
-            bottomMargin = 24.dp()
-        })
+
+        formCard.addView(
+            sendButton,
+            matchWrap().apply {
+                topMargin = 18.dp()
+            }
+        )
+
+        root.addView(
+            formCard,
+            matchWrap().apply {
+                topMargin = 16.dp()
+                bottomMargin = 24.dp()
+            }
+        )
 
         addText("Historique et suivi", 21f, true, dark)
         addText(
@@ -140,6 +201,7 @@ class PatientRequestsActivity : AppCompatActivity() {
             false,
             muted
         )
+
 
         typeSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
@@ -232,8 +294,13 @@ class PatientRequestsActivity : AppCompatActivity() {
 
     private fun updateFormVisibility() {
         val reservation = typeSpinner.selectedItemPosition == 0
+
+        medicineLabel.visibility = if (reservation) View.VISIBLE else View.GONE
         medicineSpinner.visibility = if (reservation) View.VISIBLE else View.GONE
+
+        quantityLabel.visibility = if (reservation) View.VISIBLE else View.GONE
         quantityInput.visibility = if (reservation) View.VISIBLE else View.GONE
+
         photoButton.visibility = if (reservation) View.GONE else View.VISIBLE
     }
 
@@ -337,6 +404,7 @@ class PatientRequestsActivity : AppCompatActivity() {
 
     }
 
+
     private fun renderRequests(requests: List<PharmacyRequest>) {
         // Supprime uniquement les anciennes cartes de demandes.
         val oldStart = root.tag as? Int
@@ -347,15 +415,59 @@ class PatientRequestsActivity : AppCompatActivity() {
         root.tag = root.childCount
 
         if (requests.isEmpty()) {
-            addText("Vous n'avez envoyé aucune demande.", 14f, false, muted)
+            val emptyCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(20.dp(), 24.dp(), 20.dp(), 24.dp())
+                background = rounded(Color.WHITE, 16)
+            }
+
+            emptyCard.addView(TextView(this).apply {
+                text = "Aucune demande pour le moment"
+                textSize = 15f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(dark)
+                gravity = Gravity.CENTER
+            })
+
+            emptyCard.addView(TextView(this).apply {
+                text = "Vos réservations et ordonnances apparaîtront ici."
+                textSize = 13f
+                setTextColor(muted)
+                gravity = Gravity.CENTER
+                setPadding(0, 6.dp(), 0, 0)
+            })
+
+            root.addView(emptyCard, matchWrap().apply {
+                topMargin = 12.dp()
+            })
             return
         }
 
         requests.forEach { request ->
+            val statusInfo = when (request.status) {
+                RequestStatus.SENT ->
+                    Triple("Nouvelle", Color.rgb(232, 240, 254), Color.rgb(36, 87, 167))
+                RequestStatus.PREPARING ->
+                    Triple("En préparation", Color.rgb(255, 243, 224), Color.rgb(154, 87, 0))
+                RequestStatus.READY ->
+                    Triple("Prête", Color.rgb(232, 245, 236), green)
+                RequestStatus.PICKED_UP ->
+                    Triple("Récupérée", Color.rgb(224, 242, 241), Color.rgb(0, 105, 92))
+                RequestStatus.EXPIRED ->
+                    Triple("Expirée", Color.rgb(238, 238, 238), Color.rgb(97, 97, 97))
+                RequestStatus.CANCELLED ->
+                    Triple("Annulée", Color.rgb(252, 232, 230), Color.rgb(179, 38, 30))
+            }
+
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(16.dp(), 14.dp(), 16.dp(), 14.dp())
-                background = rounded(Color.WHITE, 14)
+                setPadding(18.dp(), 16.dp(), 18.dp(), 16.dp())
+                background = GradientDrawable().apply {
+                    setColor(Color.WHITE)
+                    cornerRadius = 18.dp().toFloat()
+                    setStroke(1.dp(), Color.rgb(224, 233, 227))
+                }
                 elevation = 2.dp().toFloat()
             }
 
@@ -366,19 +478,27 @@ class PatientRequestsActivity : AppCompatActivity() {
                 setTextColor(dark)
             })
 
+            val statusBadge = TextView(this).apply {
+                text = statusInfo.first
+                textSize = 12f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(statusInfo.third)
+                setPadding(12.dp(), 7.dp(), 12.dp(), 7.dp())
+                background = rounded(statusInfo.second, 20)
+            }
+
+            card.addView(statusBadge, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = 10.dp()
+            })
+
             card.addView(TextView(this).apply {
                 text = "Type : ${if (request.type == RequestType.RESERVATION) "Réservation" else "Ordonnance"}"
                 textSize = 14f
                 setTextColor(muted)
-                setPadding(0, 6.dp(), 0, 0)
-            })
-
-            card.addView(TextView(this).apply {
-                text = "Statut : ${request.status.name}"
-                textSize = 15f
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(green)
-                setPadding(0, 6.dp(), 0, 0)
+                setPadding(0, 12.dp(), 0, 0)
             })
 
             if (request.items.isNotEmpty()) {
@@ -388,7 +508,7 @@ class PatientRequestsActivity : AppCompatActivity() {
                     }
                     textSize = 14f
                     setTextColor(dark)
-                    setPadding(0, 6.dp(), 0, 0)
+                    setPadding(0, 10.dp(), 0, 0)
                 })
             }
 
@@ -397,15 +517,16 @@ class PatientRequestsActivity : AppCompatActivity() {
                     text = "Note : ${request.note}"
                     textSize = 13f
                     setTextColor(muted)
-                    setPadding(0, 6.dp(), 0, 0)
+                    setPadding(0, 10.dp(), 0, 0)
                 })
             }
 
             root.addView(card, matchWrap().apply {
-                topMargin = 10.dp()
+                topMargin = 12.dp()
             })
         }
     }
+
 
     private fun addText(
         value: String,

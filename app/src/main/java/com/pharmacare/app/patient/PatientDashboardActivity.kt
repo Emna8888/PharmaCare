@@ -32,13 +32,13 @@ class PatientDashboardActivity : AppCompatActivity() {
         }
 
         val welcome = TextView(this).apply {
-            text = "Welcome, ${user.name}!"
+            text = "Bienvenue, ${user.name} !"
             textSize = 26f
             gravity = Gravity.CENTER
         }
 
         val subtitle = TextView(this).apply {
-            text = "Your health, organized in one place."
+            text = "Votre santé, organisée au même endroit."
             textSize = 16f
             gravity = Gravity.CENTER
             setPadding(0, 16, 0, 32)
@@ -47,27 +47,27 @@ class PatientDashboardActivity : AppCompatActivity() {
         root.addView(welcome)
         root.addView(subtitle)
 
-        addDashboardButton(root, "My Treatments") {
+        addDashboardButton(root, "Mes traitements") {
             startActivity(
                 Intent(this, PatientTreatmentsActivity::class.java)
             )
         }
 
-        addDashboardButton(root, "Medication Reminders") {
-            Toast.makeText(this, "Reminders coming next", Toast.LENGTH_SHORT).show()
+        addDashboardButton(root, "Rappels de médicaments") {
+            Toast.makeText(this, "Les rappels seront bientôt disponibles", Toast.LENGTH_SHORT).show()
         }
 
-        addDashboardButton(root, "My Reservations") {
-            Toast.makeText(this, "Reservations coming next", Toast.LENGTH_SHORT).show()
+        addDashboardButton(root, "Mes réservations") {
+            Toast.makeText(this, "Les réservations seront bientôt disponibles", Toast.LENGTH_SHORT).show()
         }
 
-        addDashboardButton(root, "My Profile") {
+        addDashboardButton(root, "Mon profil") {
             startActivity(
                 Intent(this, PatientProfileActivity::class.java)
             )
         }
 
-        addDashboardButton(root, "Logout") {
+        addDashboardButton(root, "Se déconnecter") {
             ServiceLocator.sessionManager.logout()
 
             val intent = Intent(this, LoginActivity::class.java)

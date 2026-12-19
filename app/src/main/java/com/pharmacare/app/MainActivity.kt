@@ -15,6 +15,17 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.pharmacare.app.common.model.DoseStatus
+import com.pharmacare.app.common.model.TreatmentStatus
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import com.pharmacare.app.auth.LoginActivity
 import com.pharmacare.app.common.ServiceLocator
 import com.pharmacare.app.common.model.UserRole
@@ -26,11 +37,11 @@ import com.pharmacare.app.requests.RequestInboxActivity
 
 class MainActivity : AppCompatActivity() {
 
-    private val green = Color.rgb(20, 125, 85)
-    private val darkGreen = Color.rgb(15, 91, 65)
-    private val backgroundColor = Color.rgb(245, 248, 246)
-    private val textColor = Color.rgb(35, 48, 42)
-    private val mutedColor = Color.rgb(112, 128, 119)
+    private val green = Color.rgb(23, 107, 69)          // #176B45
+    private val darkGreen = Color.rgb(23, 107, 69)      // #176B45
+    private val backgroundColor = Color.rgb(244, 247, 245) // #F4F7F5
+    private val textColor = Color.rgb(36, 51, 43)       // #24332B
+    private val mutedColor = Color.rgb(109, 123, 114)   // #6D7B72
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -238,6 +249,7 @@ class MainActivity : AppCompatActivity() {
                 setTextColor(textColor)
                 setPadding(0, 16.dp(), 0, 16.dp())
             })
+            addPatientHealthOverview(content, user.uid)
 
             addMenuCard(
                 "👤",
@@ -314,6 +326,250 @@ class MainActivity : AppCompatActivity() {
         )
 
         setContentView(scroll)
+    }
+    private fun addPatientHealthOverview(
+        container: LinearLayout,
+        patientId: String
+    ) {
+        val repository = ServiceLocator.treatmentRepository
+
+        val section = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 12.dp(), 0, 20.dp())
+        }
+
+        section.addView(TextView(this).apply {
+            text = "Mon suivi santé"
+            textSize = 20f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(textColor)
+        })
+
+        section.addView(TextView(this).apply {
+            text = "Un aperçu de vos traitements et de vos prises"
+            textSize = 13f
+            setTextColor(mutedColor)
+            setPadding(0, 5.dp(), 0, 16.dp())
+        })
+
+        val cardsContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        fun createIndicatorCard(
+            title: String,
+            icon: String
+        ): Pair<LinearLayout, TextView> {
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(16.dp(), 16.dp(), 16.dp(), 16.dp())
+                background = GradientDrawable().apply {
+                    setColor(Color.WHITE)
+                    cornerRadius = 18.dp().toFloat()
+                    setStroke(1.dp(), Color.rgb(224, 233, 227))
+                }
+                elevation = 2.dp().toFloat()
+            }
+
+            val header = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+
+            val iconView = TextView(this).apply {
+                text = icon
+                textSize = 18f
+                gravity = Gravity.CENTER
+                background = roundedBackground(
+                    Color.rgb(232, 245, 236),
+                    10
+                )
+            }
+
+            header.addView(
+                iconView,
+                LinearLayout.LayoutParams(36.dp(), 36.dp())
+            )
+
+            header.addView(TextView(this).apply {
+                text = title
+                textSize = 12f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(mutedColor)
+                setPadding(8.dp(), 0, 0, 0)
+            })
+
+            card.addView(header)
+
+            val value = TextView(this).apply {
+                text = "Chargement..."
+                textSize = 18f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(darkGreen)
+                setPadding(0, 14.dp(), 0, 0)
+            }
+
+            card.addView(value)
+
+            return Pair(card, value)
+        }
+
+        val nextDose = createIndicatorCard("Prochaine dose", "⏰")
+        val progress = createIndicatorCard("Progression", "📊")
+        val today = createIndicatorCard("Doses prises aujourd'hui", "💊")
+        val remaining = createIndicatorCard("Médicaments restants", "📦")
+
+        fun addCardRow(
+            first: LinearLayout,
+            second: LinearLayout
+        ) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+
+            row.addView(
+                first,
+                LinearLayout.LayoutParams(
+                    0,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    1f
+                ).apply {
+                    marginEnd = 6.dp()
+                }
+            )
+
+            row.addView(
+                second,
+                LinearLayout.LayoutParams(
+                    0,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    1f
+                ).apply {
+                    marginStart = 6.dp()
+                }
+            )
+
+            cardsContainer.addView(
+                row,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    bottomMargin = 12.dp()
+                }
+            )
+        }
+
+        addCardRow(nextDose.first, progress.first)
+        addCardRow(today.first, remaining.first)
+
+        section.addView(cardsContainer)
+
+        container.addView(
+            section,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        lifecycleScope.launch {
+            combine(
+                repository.observeTreatments(patientId),
+                repository.observeDosesForPatient(patientId),
+                flow {
+                    while (true) {
+                        emit(System.currentTimeMillis())
+                        delay(60_000)
+                    }
+                }
+            ) { treatments, doses, now ->
+                Triple(treatments, doses, now)
+            }.collect { (treatments, doses, now) ->
+
+                val activeTreatments = treatments.filter {
+                    it.status == TreatmentStatus.ACTIVE && !it.deleted
+                }
+
+                val activeIds = activeTreatments.map { it.id }.toSet()
+
+                val activeDoses = doses.filter {
+                    it.treatmentId in activeIds && !it.deleted
+                }
+
+                val takenDoses = activeDoses.filter {
+                    it.status == DoseStatus.TAKEN
+                }
+
+                val pendingDose = activeDoses
+                    .filter {
+                        it.status == DoseStatus.PENDING &&
+                                it.scheduledAt > 0L
+                    }
+                    .minByOrNull { it.scheduledAt }
+
+                // 1. Prochaine dose
+                nextDose.second.text = if (pendingDose == null) {
+                    "Aucune dose prévue"
+                } else {
+                    val dateFormat = SimpleDateFormat(
+                        "dd/MM à HH:mm",
+                        Locale.FRENCH
+                    )
+
+                    val difference = pendingDose.scheduledAt - now
+
+                    val countdown = if (difference <= 0L) {
+                        "À prendre maintenant"
+                    } else {
+                        val totalMinutes = difference / 60_000
+                        val hours = totalMinutes / 60
+                        val minutes = totalMinutes % 60
+
+                        when {
+                            hours > 0 -> "Dans ${hours}h ${minutes}min"
+                            else -> "Dans ${minutes}min"
+                        }
+                    }
+
+                    "${dateFormat.format(Date(pendingDose.scheduledAt))}\n$countdown"
+                }
+
+                // 2. Progression des doses
+                val totalDoses = activeDoses.size
+                val takenCount = takenDoses.size
+
+                progress.second.text = if (totalDoses == 0) {
+                    "Aucune dose"
+                } else {
+                    "$takenCount / $totalDoses doses"
+                }
+
+                // 3. Doses prises aujourd'hui
+                val calendar = Calendar.getInstance()
+                calendar.timeInMillis = now
+                calendar.set(Calendar.HOUR_OF_DAY, 0)
+                calendar.set(Calendar.MINUTE, 0)
+                calendar.set(Calendar.SECOND, 0)
+                calendar.set(Calendar.MILLISECOND, 0)
+
+                val startOfDay = calendar.timeInMillis
+                val endOfDay = startOfDay + 24L * 60 * 60 * 1000
+
+                val todayCount = takenDoses.count {
+                    it.takenAt >= startOfDay && it.takenAt < endOfDay
+                }
+
+                today.second.text = "$todayCount dose(s)"
+
+                // 4. Quantité restante
+                val pillsRemaining = activeTreatments.sumOf {
+                    it.pillsLeft.coerceAtLeast(0)
+                }
+
+                remaining.second.text = "$pillsRemaining comprimé(s)"
+            }
+        }
     }
 
     private fun roundedBackground(

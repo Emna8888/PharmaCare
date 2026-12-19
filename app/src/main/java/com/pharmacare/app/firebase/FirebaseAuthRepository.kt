@@ -32,7 +32,7 @@ class FirebaseAuthRepository(
             ).await()
 
             val firebaseUser = authResult.user
-                ?: return AppResult.Failure("Account creation failed")
+                ?: return AppResult.Failure("Échec de la création du compte")
 
             val now = System.currentTimeMillis()
 
@@ -57,7 +57,7 @@ class FirebaseAuthRepository(
 
         } catch (e: Exception) {
             AppResult.Failure(
-                e.localizedMessage ?: "Registration failed",
+                e.localizedMessage ?: "Échec de l'inscription",
                 e
             )
         }
@@ -76,7 +76,7 @@ class FirebaseAuthRepository(
             ).await()
 
             val firebaseUser = authResult.user
-                ?: return AppResult.Failure("Login failed")
+                ?: return AppResult.Failure("Échec de la connexion")
 
             val snapshot = db.collection("users")
                 .document(firebaseUser.uid)
@@ -84,14 +84,14 @@ class FirebaseAuthRepository(
                 .await()
 
             val user = snapshot.toObject(User::class.java)
-                ?: return AppResult.Failure("User profile not found")
+                ?: return AppResult.Failure("Profil utilisateur introuvable")
 
             onAuthenticated(user)
             AppResult.Success(user)
 
         } catch (e: Exception) {
             AppResult.Failure(
-                e.localizedMessage ?: "Login failed",
+                e.localizedMessage ?: "Échec de la connexion",
                 e
             )
         }
@@ -105,7 +105,7 @@ class FirebaseAuthRepository(
             AppResult.Success(Unit)
         } catch (e: Exception) {
             AppResult.Failure(
-                e.localizedMessage ?: "Password reset failed",
+                e.localizedMessage ?: "Échec de la réinitialisation du mot de passe",
                 e
             )
         }
