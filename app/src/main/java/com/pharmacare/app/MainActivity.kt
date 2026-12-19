@@ -13,10 +13,12 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.pharmacare.app.auth.LoginActivity
 import com.pharmacare.app.common.ServiceLocator
 import com.pharmacare.app.common.model.UserRole
+import com.pharmacare.app.patient.PatientProfileActivity
 import com.pharmacare.app.pharmacy.PharmacyProfileActivity
 import com.pharmacare.app.pharmacy.StockActivity
 import com.pharmacare.app.requests.RequestInboxActivity
@@ -28,7 +30,6 @@ class MainActivity : AppCompatActivity() {
     private val backgroundColor = Color.rgb(245, 248, 246)
     private val textColor = Color.rgb(35, 48, 42)
     private val mutedColor = Color.rgb(112, 128, 119)
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -238,13 +239,35 @@ class MainActivity : AppCompatActivity() {
             })
 
             addMenuCard(
+                "👤",
+                "Mon profil",
+                "Consulter et modifier mes informations"
+            ) {
+                startActivity(
+                    Intent(this, PatientProfileActivity::class.java)
+                )
+            }
+
+            addMenuCard(
                 "💊",
+                "Mes traitements",
+                "Consulter et gérer mes traitements"
+            ) {
+                startActivity(
+                    Intent(this, PatientDashboardActivity::class.java)
+                )
+            }
+
+            addMenuCard(
+                "📋",
                 "Pharmacies et demandes",
                 "Réserver des médicaments, envoyer une ordonnance et suivre les demandes"
             ) {
                 startActivity(
                     Intent(this, PatientRequestsActivity::class.java)
                 )
+            }
+        }
             }
         }
 
